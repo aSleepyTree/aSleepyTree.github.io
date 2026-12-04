@@ -108,7 +108,7 @@
       <div class="intro">
       <p class="eyebrow" data-en="V1 Classic · Free-for-all">V1 经典 · 四车混战</p>
       <h1 id="title"><strong data-en="Four tanks.">四辆坦克。</strong><span data-en=" One winner.">只剩一辆。</span></h1>
-      <p class="lede" data-en="Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how GT-V31C handles a whole squad.">先看四辆坦克在白底迷宫里借墙反弹、各自为战，再看 GT-V31C 怎么应付整支车队。</p>
+      <p class="lede" data-en="Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how the Classic champion handles a whole squad.">先看四辆坦克在白底迷宫里借墙反弹、各自为战，再看经典冠军怎么应付整支车队。</p>
       <div class="actions">
         <a class="primary" href="./web/index.html?engine=v1&amp;green=v1_fast&amp;red=__human__"><span data-en="Challenge a bot">挑战电脑对手</span><span aria-hidden="true">↗</span></a>
         <a class="secondary" href="./web/champion-replay.html" data-en="Explore the replays">查看全部回放</a>
@@ -116,10 +116,10 @@
       </div>
       <a class="siege-card" href="./web/champion-replay.html?match=1v4">
         <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./media/gt-v31c-1v4-poster.png">
-          <img src="./media/gt-v31c-1v4.gif" alt="" width="768" height="590">
+          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png" data-en-srcset="./media/classic-champion-1v4-en.png">
+          <img src="./media/classic-champion-1v4-zh.gif" data-en-src="./media/classic-champion-1v4-en.gif" alt="" width="768" height="590">
         </picture>
-        <span><strong data-en="GT-V31C vs. four ↗">GT-V31C 一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
+        <span><strong data-en="Classic champion vs. four ↗">经典冠军一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
       </a>
     </div>
     <div class="preview">
@@ -142,11 +142,15 @@
   </section>
 </main>
 <script type="module">
-import { drawReplay } from './web/champion-replay.js';
-import { drawClassicFfa } from './web/classic-ffa.js?v=2';
+import { drawReplay } from './web/champion-replay.js?v=2';
+import { drawClassicFfa } from './web/classic-ffa.js?v=3';
 import { localizePage, localText, localUrl } from './web/locale.js?v=2';
 
 localizePage();
+for (const [selector, attribute] of [['[data-en-src]', 'src'], ['[data-en-srcset]', 'srcset']]) {
+  const image = document.querySelector(selector);
+  image.setAttribute(attribute, localText(image.getAttribute(attribute), image.getAttribute(`data-en-${attribute}`)));
+}
 
 const canvas = document.querySelector('#preview');
 const note = document.querySelector('#preview-note');
@@ -203,7 +207,7 @@ async function init() {
     for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.match === id));
     const descriptions = {
       ffa: localText('白底迷宫 · 四车各自为战', 'White maze · Every tank for itself'),
-      '1v4': localText('四柱场 · GT-V31C 破围', 'Four pillars · GT-V31C wins'),
+      '1v4': localText('四柱场 · 经典冠军破围', 'Four pillars · the Classic champion wins'),
       '1v8': localText('开阔场 · 冠军击毁四辆', 'Open arena · 4 of 8 eliminated'),
     };
     note.textContent = descriptions[id];

@@ -7,7 +7,8 @@ const outlines = ['#a62216', '#13582a', '#1d4ed8', '#6b21a8'];
 export function drawClassicFfa(canvas, replay, index) {
   const ctx = canvas.getContext('2d');
   const { maze, fps } = replay;
-  const roster = localText(replay.rosterZh ?? replay.roster, replay.roster);
+  const roster = localText(replay.rosterZh ?? replay.roster, replay.roster)
+    .map(name => name.startsWith('GT-V31C') ? localText('经典冠军', 'Classic Champion') : name);
   const [tanks, bullets] = replay.frames[index];
   const remaining = tanks.filter(tank => tank[3]).length;
   const scale = Math.min(896 / maze.width, 554 / maze.height);

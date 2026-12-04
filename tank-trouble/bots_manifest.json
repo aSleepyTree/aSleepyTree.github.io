@@ -14,6 +14,7 @@
     },
     {
       "id": "v1_clean",
+      "archived": true,
       "author": "ASleepyTree",
       "name": "GT-V31C",
       "name_zh": "GT-V31C",
@@ -36,6 +37,7 @@
     },
     {
       "id": "ood_fast",
+      "archived": true,
       "author": "ASleepyTree",
       "name": "SysID-V4.6 U3 · Fast",
       "name_zh": "SysID-V4.6 U3 · 快速版",
@@ -48,8 +50,8 @@
     {
       "id": "ood_clean",
       "author": "ASleepyTree",
-      "name": "SysID-V4.6 U3 · Clean",
-      "name_zh": "SysID-V4.6 U3 · 精简版",
+      "name": "SysID-V4.6 U3",
+      "name_zh": "SysID-V4.6 U3",
       "engine": "ood",
       "tier": "champion_0diff",
       "elo": 2269.5,
@@ -372,6 +374,7 @@
   "ood_anchors": [
     {
       "id": "ut_v43_u3",
+      "archived": true,
       "author": "ASleepyTree",
       "name": "SysID-V4.3 U3",
       "name_zh": "SysID-V4.3 U3",
@@ -380,6 +383,7 @@
     },
     {
       "id": "ut_v4_u1",
+      "archived": true,
       "author": "ASleepyTree",
       "name": "SysID-V4 U1",
       "name_zh": "SysID-V4 U1",

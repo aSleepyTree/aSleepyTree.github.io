@@ -48,7 +48,7 @@ function drawTank(ctx, [x, y, angle, alive], slot) {
   ctx.fillRect(-3, -5, 10, 10);
   ctx.restore();
 
-  text(ctx, slot ? String(slot) : 'GT', x, Math.max(13, y - 29), 14, color, 'center', 800);
+  text(ctx, slot ? String(slot) : localText('冠', 'C'), x, Math.max(13, y - 29), 14, color, 'center', 800);
 }
 
 export function drawReplay(canvas, replay, frameIndex) {
@@ -63,10 +63,9 @@ export function drawReplay(canvas, replay, frameIndex) {
 
   ctx.fillStyle = colors.ink;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  text(ctx, replay.champion, 36, 38, 36, colors.champion, 'left', 850);
-  text(ctx, `1 v ${replay.opponents}`, 480, 43, 52, '#f4f8f9', 'center', 900);
+  text(ctx, localText('经典冠军', 'CLASSIC CHAMPION'), 36, 38, 34, colors.champion, 'left', 850);
+  text(ctx, localText(`1 打 ${replay.opponents}`, `1 v ${replay.opponents}`), 480, 43, 52, '#f4f8f9', 'center', 900);
   text(ctx, localText('围攻车队', 'ALL-STAR SQUAD'), 924, 38, 30, colors.squad, 'right', 850);
-  text(ctx, localText('V1 搜索冠军', 'V1 SEARCH CHAMPION'), 36, 76, 18, colors.muted);
   text(ctx, localText(`剩余 ${remaining} / ${replay.opponents} 辆`, `${remaining} / ${replay.opponents} STILL IN PLAY`), 924, 76, 18, colors.muted, 'right');
 
   ctx.save();

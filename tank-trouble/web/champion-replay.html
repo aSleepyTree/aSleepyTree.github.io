@@ -48,8 +48,8 @@
   <p id="legend"></p>
 </main>
 <script type="module">
-import { drawReplay } from './champion-replay.js';
-import { drawClassicFfa } from './classic-ffa.js?v=2';
+import { drawReplay } from './champion-replay.js?v=2';
+import { drawClassicFfa } from './classic-ffa.js?v=3';
 import { localizePage, localText } from './locale.js?v=2';
 
 localizePage();
@@ -121,13 +121,13 @@ async function init() {
     drawnIndex = -1;
     pause();
     timeline.max = replay.frames.length - 1;
-    title.textContent = classicFfa ? localText('经典四车混战', 'Classic four-tank free-for-all') : localText('GT-V31C 对阵围攻车队', 'GT-V31C vs. the squad');
+    title.textContent = classicFfa ? localText('经典四车混战', 'Classic four-tank free-for-all') : localText('经典冠军对阵围攻车队', 'Classic champion vs. the squad');
     details.textContent = classicFfa
       ? localText('四辆坦克在经典白底迷宫里各自为战。', 'Four tanks fight it out in the classic white maze.')
       : localText(`冠军迎战 ${replay.opponents} 辆坦克。`, `One champion faces ${replay.opponents} opponents.`);
     legend.textContent = classicFfa
       ? localText('迷宫下方的颜色对应四辆坦克。扩散圆环表示击毁。', 'The colors below the maze identify the four bots. Expanding rings mark eliminations.')
-      : localText('带圆环的是 GT-V31C，带编号的是围攻方。扩散圆环表示击毁。', 'The ring marks GT-V31C. Numbered tanks are the squad. Expanding rings mark eliminations.');
+      : localText('带圆环的是经典冠军，带编号的是围攻方。扩散圆环表示击毁。', 'The ring marks the Classic champion. Numbered tanks are the squad. Expanding rings mark eliminations.');
     paint();
   }
 
