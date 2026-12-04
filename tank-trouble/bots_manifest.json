@@ -2,6 +2,7 @@
   "champions": [
     {
       "id": "v1_fast",
+      "author": "ASleepyTree",
       "name": "GT-V31C · Fast",
       "name_zh": "GT-V31C · 快速版",
       "engine": "v1",
@@ -12,6 +13,7 @@
     },
     {
       "id": "v1_clean",
+      "author": "ASleepyTree",
       "name": "GT-V31C · Clean",
       "name_zh": "GT-V31C · 精简版",
       "engine": "v1",
@@ -22,6 +24,7 @@
     },
     {
       "id": "v2_fast",
+      "author": "ASleepyTree",
       "name": "V2-GT-V5.8A",
       "name_zh": "V2-GT-V5.8A",
       "engine": "v2",
@@ -32,6 +35,7 @@
     },
     {
       "id": "ood_fast",
+      "author": "ASleepyTree",
       "name": "SysID-V4.6 U3 · Fast",
       "name_zh": "SysID-V4.6 U3 · 快速版",
       "engine": "ood",
@@ -42,6 +46,7 @@
     },
     {
       "id": "ood_clean",
+      "author": "ASleepyTree",
       "name": "SysID-V4.6 U3 · Clean",
       "name_zh": "SysID-V4.6 U3 · 精简版",
       "engine": "ood",
@@ -366,6 +371,7 @@
   "ood_anchors": [
     {
       "id": "ut_v43_u3",
+      "author": "ASleepyTree",
       "name": "SysID-V4.3 U3",
       "name_zh": "SysID-V4.3 U3",
       "ood_v1_elo": 2176.8,
@@ -373,6 +379,7 @@
     },
     {
       "id": "ut_v4_u1",
+      "author": "ASleepyTree",
       "name": "SysID-V4 U1",
       "name_zh": "SysID-V4 U1",
       "ood_v1_elo": 2011.2,
@@ -382,6 +389,7 @@
   "baselines": [
     {
       "id": "alphatank_ego",
+      "author": "ASleepyTree",
       "name": "AlphaTank V6.5",
       "name_zh": "AlphaTank V6.5",
       "engine": "v1",
@@ -394,8 +402,8 @@
       "id": "pro_tactician",
       "name": "Pro Tactician",
       "name_zh": "几何战术家",
-      "author": "Anonymous model",
-      "author_zh": "未公开的大模型",
+      "author": "Gemini 4 Hydrogen",
+      "author_zh": "Gemini 4 Hydrogen",
       "engine": "v1",
       "tier": "rule_base",
       "v1_elo": 1868.9,
