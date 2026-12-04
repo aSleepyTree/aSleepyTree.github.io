@@ -49,9 +49,10 @@ export class TankTroubleFFAGame {
     this.endReason = null;
     this.killGraceTimer = null;
     this.events = [];
+    this.slots = FFA_SLOTS.slice(0, options.slots === 3 ? 3 : 4);
     this.debugDraw = {};
     this.stats = {};
-    for (const s of FFA_SLOTS) {
+    for (const s of this.slots) {
       this.debugDraw[s.id] = [];
       this.stats[s.id] = { shots: 0, kills: 0, selfKilled: false, bounceKills: 0, deathTick: null };
     }
@@ -65,7 +66,7 @@ export class TankTroubleFFAGame {
     }
     // Greedy farthest-point sampling so 4 spawns are well-separated across the maze
     const chosen = [this.rng.choice(allCells)];
-    while (chosen.length < FFA_SLOTS.length) {
+    while (chosen.length < this.slots.length) {
       let bestDist = -1;
       let candidates = [];
       for (const cell of allCells) {
@@ -85,7 +86,7 @@ export class TankTroubleFFAGame {
     }
     // Shuffle chosen spawns across slots using RNG so slot 0 has no positional advantage
     this.rng.shuffle(chosen);
-    return FFA_SLOTS.map((slot, i) => {
+    return this.slots.map((slot, i) => {
       const pos = cellCenter(this.maze, chosen[i].c, chosen[i].r);
       return {
         id: slot.id,

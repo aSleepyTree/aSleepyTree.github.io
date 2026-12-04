@@ -26,11 +26,14 @@
   .badge { white-space: nowrap; }
   .b-red { color: #ffab9a; }
   .b-green { color: #93edb1; }
+  .b-blue { color: #9ac5ff; }
+  .b-purple { color: #dabcff; }
   .b-info { color: var(--dim); font-size: 14px; }
   .canvas-wrap { display: flex; justify-content: center; background: #fff; }
   canvas { display: block; width: 100%; height: auto; }
+  .mouse-drive { cursor: crosshair; }
   #arena:focus-visible { outline-offset: -4px; outline-color: #2563eb; }
-  .hint { margin: 0; padding: 12px 16px; font-size: 13px; color: var(--dim); }
+  .hint { display: grid; gap: 4px; margin: 0; font-size: 13px; color: var(--dim); }
   .settings { display: grid; gap: 12px; padding: 16px; }
   .settings h2 { margin: 0; font-size: 16px; }
   label, .field { display: grid; gap: 5px; min-width: 0; }
@@ -51,13 +54,19 @@
   .opponent-list { display: grid; gap: 6px; max-height: 54dvh; overflow-y: auto; padding: 4px; margin-top: 8px; }
   .opponent-list button { text-align: left; overflow-wrap: anywhere; }
   .opponent-list [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
+  .control-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .key-bindings { margin-top: 10px; }
+  .key-bindings > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 5px 0; }
+  .key-bindings button { min-width: min(150px, 50%); }
+  .control-status { min-height: 1.5em; margin: 8px 0; color: var(--mint); }
+  [hidden] { display: none !important; }
   .touch-controls { display: none; }
   @media (any-pointer: coarse) {
     .touch-controls:not([hidden]) { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin: 10px 12px 0; }
     .touch-controls button { flex: 1 1 43px; max-width: 100px; min-height: 44px; touch-action: none; user-select: none; }
     .touch-controls button[data-pressed="true"] { background: #245581; }
-    .touch-controls button[data-drive="Space"] { background: #a0261d; }
-    .touch-controls button[data-drive="Space"][data-pressed="true"] { background: #761d17; }
+    .touch-controls button[data-drive="shoot"] { background: #a0261d; }
+    .touch-controls button[data-drive="shoot"][data-pressed="true"] { background: #761d17; }
   }
   @media (max-width: 790px) {
     .wrap { width: calc(100% - 28px); }
@@ -87,22 +96,31 @@
         <span class="badge b-red" id="hudRed" data-en="Red · 0">红方 · 0</span>
         <span class="badge b-info" id="hudInfo" data-en="Ready">就绪</span>
         <span class="badge b-green" id="hudGreen" data-en="Green · 0">绿方 · 0</span>
+        <span class="badge b-blue" id="hudBlue" hidden></span>
+        <span class="badge b-purple" id="hudPurple" hidden></span>
       </div>
       <div class="canvas-wrap">
         <canvas id="arena" width="648" height="432" tabindex="0" aria-label="对战画布" data-en-aria-label="Live arena"></canvas>
       </div>
     <div id="touch-controls" class="touch-controls" role="group" aria-label="坦克触控" data-en-aria-label="Tank touch controls" hidden>
-      <button type="button" data-drive="ArrowLeft" aria-label="左转" data-en-aria-label="Turn left">←</button>
-      <button type="button" data-drive="ArrowUp" aria-label="前进" data-en-aria-label="Drive forward">↑</button>
-      <button type="button" data-drive="ArrowDown" aria-label="后退" data-en-aria-label="Reverse">↓</button>
-      <button type="button" data-drive="ArrowRight" aria-label="右转" data-en-aria-label="Turn right">→</button>
-      <button type="button" data-drive="Space" data-en="Fire">开火</button>
+      <button type="button" data-drive="left" aria-label="左转" data-en-aria-label="Turn left">←</button>
+      <button type="button" data-drive="forward" aria-label="前进" data-en-aria-label="Drive forward">↑</button>
+      <button type="button" data-drive="backward" aria-label="后退" data-en-aria-label="Reverse">↓</button>
+      <button type="button" data-drive="right" aria-label="右转" data-en-aria-label="Turn right">→</button>
+      <button type="button" data-drive="shoot" data-en="Fire">开火</button>
     </div>
-      <p class="hint" data-en="WASD or arrows to drive. Space to fire. On touchscreens, use the controls below the arena.">WASD 或方向键移动，空格开火。触屏可以用战场下方的按键。</p>
     </section>
     <aside class="settings" aria-labelledby="match-settings-title">
       <h2 id="match-settings-title" data-en="Match settings">对局设置</h2>
-      <div class="field">
+      <label><span data-en="Play mode">对战方式</span>
+        <select id="playMode">
+          <option value="match" data-en="Choose opponents">自选对手</option>
+          <option value="2" data-en="2 players · same screen">两人同屏</option>
+          <option value="3" data-en="3 players · Classic">三人同屏 · 经典</option>
+          <option value="4" data-en="4 players · Classic">四人同屏 · 经典</option>
+        </select>
+      </label>
+      <div class="field" id="greenField">
         <span id="green-label" data-en="Green opponent">绿方对手</span>
         <button id="choose-green" class="choose-opponent" type="button" aria-labelledby="green-label green-choice-text" aria-haspopup="dialog">
           <span id="green-choice-text"></span><span aria-hidden="true">⌄</span>
@@ -110,8 +128,8 @@
         <p id="green-count" class="count"></p>
         <select id="greenSel" hidden></select>
       </div>
-      <label><span data-en="Red tank">红方</span><select id="redSel"></select></label>
-      <label><span data-en="Engine">引擎</span>
+      <label id="redField"><span data-en="Red tank">红方</span><select id="redSel"></select></label>
+      <label id="engineField"><span data-en="Engine">引擎</span>
         <select id="engineSel">
           <option value="v1" data-en="V1 Classic">V1 经典</option>
           <option value="v2" data-en="V2 Inertia">V2 惯性</option>
@@ -123,6 +141,8 @@
         <label><span data-en="Map seed">地图种子</span><input id="seedInp" type="number" value="100001"></label>
         <label><span data-en="Speed">速度</span><select id="speedSel"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
       </div>
+      <button id="open-controls" type="button" aria-haspopup="dialog" data-en="Controls and key bindings" hidden>操作与键位</button>
+      <div class="hint" id="control-hint" hidden></div>
       <button id="btnStart" type="button" class="primary" data-en="Restart match">重开对局</button>
       <div class="actions">
         <button id="btnPause" type="button" data-en="Pause">暂停</button>
@@ -143,8 +163,26 @@
   <div id="opponent-list" class="opponent-list"></div>
 </dialog>
 
+<dialog id="control-dialog" aria-labelledby="control-title">
+  <div class="picker-header">
+    <h2 id="control-title" data-en="Controls and key bindings">操作与键位</h2>
+    <button id="close-controls" type="button" data-en="Done">完成</button>
+  </div>
+  <div class="control-fields">
+    <label><span data-en="Player">玩家</span><select id="control-side"></select></label>
+    <label><span data-en="Input">操作方式</span>
+      <select id="control-method"><option value="keyboard" data-en="Keyboard">键盘</option><option value="mouse" data-en="Mouse">鼠标</option></select>
+    </label>
+  </div>
+  <div id="key-bindings" class="key-bindings"></div>
+  <p id="binding-status" class="control-status" role="status"></p>
+  <button id="reset-controls" type="button" data-en="Restore all defaults">恢复全部默认键位</button>
+</dialog>
+
 <script type="module">
 import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js';
+import { TankTroubleFFAGame, FFA_SLOTS } from '../engines/v1/game_ffa.js?v=2';
+import { setupPlayerControls } from '../web/player-controls.js?v=1';
 import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js';
 import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js';
 import { PRESETS } from '../engines/ood/spec.js';
@@ -182,70 +220,13 @@ const allBots = [
   ...manifest.llm_v2.map(b => ({ ...b, engine: 'v2', label: botLabel(b, b.v2_elo) })),
   ...manifest.ood_anchors.map(b => ({ ...b, engine: 'ood', label: botLabel(b, b.ood_v1_elo) })),
   { id: 'example_my_bot', engine: 'all', file: 'bots/example_my_bot.js', label: localText('示例策略', 'Example bot') },
-  { id: '__human__', engine: 'all', file: null, label: localText('玩家（WASD / 方向键 + 空格）', 'Human (WASD / Arrows + Space)') },
+  { id: '__human__', engine: 'all', file: null, label: localText('玩家', 'Human player') },
 ];
 const botById = Object.fromEntries(allBots.map((b) => [b.id, b]));
 const botByAlias = Object.fromEntries(allBots.filter(b => b.alias).map(b => [b.alias, b]));
 const modCache = new Map();
 
-const keys = new Set();
-const pointers = new Map();
-const driveKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
-const touchControls = document.getElementById('touch-controls');
-let activeMatch = null;
-
-function clearInput() {
-  keys.clear();
-  pointers.clear();
-  for (const button of touchControls.querySelectorAll('[data-pressed]')) delete button.dataset.pressed;
-}
-
-window.addEventListener('keydown', (event) => {
-  if (!activeMatch?.human || !driveKeys.has(event.code)) return;
-  if (event.target.closest?.('button, input, select, textarea, a, [contenteditable]')) return;
-  event.preventDefault();
-  keys.add(event.code);
-});
-window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', clearInput);
-document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
-
-for (const button of touchControls.querySelectorAll('[data-drive]')) {
-  button.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, button);
-    button.dataset.pressed = 'true';
-  });
-  function release(event) {
-    pointers.delete(event.pointerId);
-    if (![...pointers.values()].includes(button)) delete button.dataset.pressed;
-  }
-  button.addEventListener('pointerup', release);
-  button.addEventListener('pointercancel', release);
-  button.addEventListener('lostpointercapture', release);
-}
-
-function driving(...codes) {
-  return codes.some(code => keys.has(code) || [...pointers.values()].some(button => button.dataset.drive === code));
-}
-
-function createHumanBot() {
-  return {
-    decide() {
-      const forward = driving('KeyW', 'ArrowUp');
-      const backward = driving('KeyS', 'ArrowDown');
-      const left = driving('KeyA', 'ArrowLeft');
-      const right = driving('KeyD', 'ArrowRight');
-      const shoot = driving('Space', 'KeyJ');
-      return { forward, backward, turn: (right ? 1 : 0) - (left ? 1 : 0), shoot };
-    },
-  };
-}
-
 async function loadBot(id) {
-  if (id === '__human__') return { create: createHumanBot };
   if (modCache.has(id)) return modCache.get(id);
   const mod = (await import(`../${botById[id].file}`)).default;
   modCache.set(id, mod);
@@ -253,6 +234,7 @@ async function loadBot(id) {
 }
 
 const engineSel = document.getElementById('engineSel');
+const playMode = document.getElementById('playMode');
 const worldWrap = document.getElementById('worldWrap');
 const worldSel = document.getElementById('worldSel');
 const redSel = document.getElementById('redSel');
@@ -266,11 +248,21 @@ const opponentList = document.getElementById('opponent-list');
 const opponentResultCount = document.getElementById('opponent-result-count');
 const seedInp = document.getElementById('seedInp');
 const speedSel = document.getElementById('speedSel');
-const hudRed = document.getElementById('hudRed');
-const hudGreen = document.getElementById('hudGreen');
+const sides = [
+  { id: 'red', name: localText('红方', 'Red'), fill: '#d93829', dark: '#991b1b', shell: '#b91c1c' },
+  { id: 'green', name: localText('绿方', 'Green'), fill: '#2ca02c', dark: '#166534', shell: '#15803d' },
+  ...FFA_SLOTS.slice(2).map(({ id, color, darkColor }, index) => ({
+    id, name: [localText('蓝方', 'Blue'), localText('紫方', 'Purple')][index],
+    fill: color, dark: darkColor, shell: darkColor,
+  })),
+];
+const sideById = Object.fromEntries(sides.map(side => [side.id, side]));
+const scoreboard = sides.map(side => document.getElementById(`hud${side.id[0].toUpperCase()}${side.id.slice(1)}`));
 const hudInfo = document.getElementById('hudInfo');
+const languageSwitch = document.querySelector('[data-language-switch]');
 const canvas = document.getElementById('arena');
 const ctx = canvas.getContext('2d');
+const controls = setupPlayerControls(canvas);
 
 for (const w of Object.keys(allWorlds)) {
   const opt = document.createElement('option');
@@ -278,7 +270,6 @@ for (const w of Object.keys(allWorlds)) {
   worldSel.appendChild(opt);
 }
 function setDefaultsForEngine(eng) {
-  worldWrap.style.display = eng === 'ood' ? 'flex' : 'none';
   const bots = allBots.filter(b => !b.archived && (b.engine === eng || b.engine === 'all'));
   for (const select of [redSel, greenSel]) {
     select.replaceChildren(...bots.map(b => new Option(b.label, b.id)));
@@ -293,8 +284,10 @@ engineSel.addEventListener('change', () => {
   for (const select of players) select.value = '__human__';
   startMatch(true);
 });
+playMode.addEventListener('change', () => startMatch(true));
 worldSel.addEventListener('change', () => startMatch(true));
 const q = new URLSearchParams(location.search);
+if (['2', '3', '4'].includes(q.get('players'))) playMode.value = q.get('players');
 if (q.get('engine') && ['v1', 'v2', 'ood'].includes(q.get('engine'))) engineSel.value = q.get('engine');
 setDefaultsForEngine(engineSel.value);
 if (q.get('world') && allWorlds[q.get('world')]) worldSel.value = q.get('world');
@@ -339,7 +332,7 @@ function renderOpponentChoices() {
 }
 
 chooseGreen.addEventListener('click', () => {
-  clearInput();
+  controls.clear();
   opponentFilter.value = '';
   renderOpponentChoices();
   picker.showModal();
@@ -348,34 +341,52 @@ chooseGreen.addEventListener('click', () => {
 document.getElementById('close-picker').addEventListener('click', () => picker.close());
 opponentFilter.addEventListener('input', renderOpponentChoices);
 
-let game = null, bRed = null, bGreen = null, helpers = BOT_HELPERS, isOod = false;
+let game = null, participants = [], helpers = BOT_HELPERS, activeMatch = null;
 let matchRequest = 0;
-let paused = false, rafId = 0, scoreR = 0, scoreG = 0, roundScored = false;
+let paused = false, scores = {}, roundScored = false;
 let acc = 0, lastTs = 0;
 
 async function startMatch(resetScore = false) {
   const request = ++matchRequest;
-  const engine = engineSel.value;
+  const count = Number(playMode.value) || 2;
+  const shared = playMode.value !== 'match';
+  const ffa = count > 2;
+  const engine = ffa ? 'v1' : engineSel.value;
   const world = engine === 'ood' ? worldSel.value : null;
-  const red = redSel.value;
-  const green = greenSel.value;
   const seed = Number(seedInp.value) || 100001;
+  const lineup = sides.slice(0, count).map((side, i) => ({
+    ...side, botId: shared ? '__human__' : [redSel.value, greenSel.value][i],
+  }));
+  const humanSides = lineup.filter(side => side.botId === '__human__').map(side => side.id);
+  document.getElementById('redField').hidden = document.getElementById('greenField').hidden = shared;
+  document.getElementById('engineField').hidden = ffa;
+  worldWrap.style.display = engine === 'ood' ? 'flex' : 'none';
+  const switchUrl = new URL(languageSwitch.href);
+  switchUrl.searchParams.set('engine', engine);
+  if (world) switchUrl.searchParams.set('world', world);
+  else switchUrl.searchParams.delete('world');
+  if (shared) switchUrl.searchParams.set('players', count);
+  else {
+    switchUrl.searchParams.delete('players');
+    for (const { id, botId } of lineup) switchUrl.searchParams.set(id, botId);
+  }
+  languageSwitch.href = switchUrl.href;
   syncGreenChoice();
-  const human = red === '__human__' || green === '__human__';
 
-  if (resetScore) { scoreR = 0; scoreG = 0; }
+  if (resetScore) scores = {};
   game = null;
-  activeMatch = null;
-  clearInput();
-  touchControls.hidden = true;
-  hudInfo.textContent = localText('正在加载对手…', 'Loading bots…');
+  controls.setPlayers([]);
+  hudInfo.textContent = localText('正在开启对局…', 'Starting match…');
   try {
-    const [mR, mG] = await Promise.all([loadBot(red), loadBot(green)]);
+    const loaded = await Promise.all(lineup.map(async side => ({
+      ...side, bot: side.botId === '__human__' ? null : (await loadBot(side.botId)).create(),
+    })));
     if (request !== matchRequest) return;
-    bRed = mR.create();
-    bGreen = mG.create();
-    isOod = engine === 'ood';
-    if (engine === 'v1') {
+    participants = loaded;
+    if (ffa) {
+      game = new TankTroubleFFAGame({ seed, slots: count });
+      helpers = BOT_HELPERS;
+    } else if (engine === 'v1') {
       game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: false });
       helpers = BOT_HELPERS;
     } else if (engine === 'v2') {
@@ -393,27 +404,29 @@ async function startMatch(resetScore = false) {
     return;
   }
 
-  activeMatch = { engine, world, human };
-  touchControls.hidden = !human;
+  activeMatch = { engine, world, count };
+  controls.setPlayers(humanSides);
+  scoreboard.forEach((badge, i) => { badge.hidden = i >= count; });
   canvas.width = game.maze.cols * game.maze.cellSize;
   canvas.height = game.maze.rows * game.maze.cellSize;
   acc = 0; roundScored = false; paused = false;
   document.getElementById('btnPause').textContent = localText('暂停', 'Pause');
-  if (human) canvas.focus({ preventScroll: true });
+  if (humanSides.length) canvas.focus({ preventScroll: true });
   draw();
 }
 
 function stepOne() {
   if (!game || game.roundOver) return;
-  const sR = isOod ? game.getBotState('red', { blind: true }) : game.getBotState('red');
-  const sG = isOod ? game.getBotState('green', { blind: true }) : game.getBotState('green');
-  const cR = bRed.decide(sR, helpers);
-  const cG = bGreen.decide(sG, helpers);
-  game.step({ red: cR, green: cG });
+  const commands = {};
+  for (const { id, bot } of participants) {
+    commands[id] = bot
+      ? bot.decide(game.getBotState(id, { blind: activeMatch.engine === 'ood' }), helpers)
+      : controls.command(id, game.getTank(id));
+  }
+  game.step(commands);
   if (game.roundOver && !roundScored) {
     roundScored = true;
-    if (game.winner === 'red') scoreR++;
-    else if (game.winner === 'green') scoreG++;
+    if (sideById[game.winner]) scores[game.winner] = (scores[game.winner] ?? 0) + 1;
   }
 }
 
@@ -454,21 +467,20 @@ function draw() {
 
   // Bullets
   for (const b of (game.bullets || [])) {
-    ctx.fillStyle = b.owner === 'red' ? '#b91c1c' : b.owner === 'green' ? '#15803d' : '#111827';
+    ctx.fillStyle = sideById[b.owner]?.shell ?? '#111827';
     ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(3.5, b.radius || b.r || 4), 0, Math.PI * 2); ctx.fill();
   }
 
   // Tanks
   for (const t of (game.tanks || [])) {
+    const { fill, dark } = sideById[t.id];
     if (!t.alive) {
-      ctx.strokeStyle = t.id === 'red' ? 'rgba(217,56,41,0.35)' : 'rgba(44,160,44,0.35)';
+      ctx.strokeStyle = `${fill}59`;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(t.x, t.y, (t.radius || 13) + 6, 0, Math.PI * 2); ctx.stroke();
       continue;
     }
     const r = t.radius || 13;
-    const fill = t.id === 'red' ? '#d93829' : '#2ca02c';
-    const dark = t.id === 'red' ? '#991b1b' : '#166534';
     ctx.save();
     ctx.translate(t.x, t.y);
     ctx.rotate(t.angle);
@@ -485,24 +497,20 @@ function draw() {
     ctx.restore();
   }
 
-  hudRed.textContent = `${localText('红方', 'Red')} · ${scoreR}`;
-  hudGreen.textContent = `${localText('绿方', 'Green')} · ${scoreG}`;
+  participants.forEach(({ id, name }, i) => { scoreboard[i].textContent = `${name} · ${scores[id] ?? 0}`; });
   const seconds = Math.floor(game.tick / 60);
   const elapsed = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  const mode = activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
-
-  const winner = game.winner || 'draw';
-  const winnerLabel = { red: '红方获胜', green: '绿方获胜', draw: '平局' }[winner];
-  hudInfo.textContent = game.roundOver
-    ? localText(`${winnerLabel} · ${elapsed}`, `Winner: ${winner.toUpperCase()} · ${elapsed}`)
-    : `${mode} · ${elapsed}`;
+  const mode = activeMatch.count > 2 ? 'V1 FFA' : activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
+  const winner = sideById[game.winner]?.name;
+  const winnerLabel = winner ? localText(`${winner}获胜`, `${winner} wins`) : localText('平局', 'Draw');
+  hudInfo.textContent = `${game.roundOver ? winnerLabel : mode} · ${elapsed}`;
 }
 
 function loop(ts) {
   if (!lastTs) lastTs = ts;
   const dt = Math.min(50, ts - lastTs);
   lastTs = ts;
-  if (!paused && !picker.open && game && !game.roundOver) {
+  if (!paused && !picker.open && !controls.configuring && game && !game.roundOver) {
     const spd = Number(speedSel.value) || 1;
     acc += dt * spd;
     const stepMs = 1000 / 60;
@@ -513,12 +521,14 @@ function loop(ts) {
     }
     if (guard > 0) draw();
   }
-  rafId = requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 }
 
 document.getElementById('btnStart').onclick = () => startMatch(false);
 document.getElementById('btnPause').onclick = () => {
   paused = !paused;
+  controls.clear();
+  if (!paused) canvas.focus({ preventScroll: true });
   document.getElementById('btnPause').textContent = paused ? localText('继续', 'Resume') : localText('暂停', 'Pause');
 };
 document.getElementById('btnNext').onclick = () => {
@@ -527,7 +537,7 @@ document.getElementById('btnNext').onclick = () => {
 };
 
 await startMatch(true);
-rafId = requestAnimationFrame(loop);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
