@@ -67,7 +67,7 @@ const clock = document.querySelector('#clock');
 
 async function init() {
   const [classic, championship] = await Promise.all([
-    fetch('./classic-ffa.json?v=4'), fetch('./champion-replays.json?v=2'),
+    fetch('./classic-ffa.json?v=4'), fetch('./champion-replays.json?v=3'),
   ]);
   if (!classic.ok || !championship.ok) throw new Error(localText('无法加载对局回放。', 'Could not load the recorded matches.'));
   const replays = { ffa: await classic.json(), ...await championship.json() };

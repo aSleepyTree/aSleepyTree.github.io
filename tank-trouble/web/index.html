@@ -201,7 +201,7 @@ const OOD_PRESET_NAMES = [
   'OOD_RECOIL_POWERUPS', 'OOD_LETHAL_WALL', 'OOD_BOUNCE_WALL', 'OOD_XLAND_ZONES',
 ];
 
-const manifest = await (await fetch('../bots_manifest.json?v=8')).json();
+const manifest = await (await fetch('../bots_manifest.json?v=9')).json();
 const mockWorlds = await (await fetch('../engines/ood/mock_ood_worlds.json')).json();
 const allWorlds = {};
 for (const w of OOD_PRESET_NAMES) allWorlds[w] = PRESETS[w];
@@ -427,6 +427,7 @@ async function startMatch(resetScore = false) {
   const matchUrl = new URL(location.href);
   const params = matchUrl.searchParams;
   params.set('engine', engine);
+  params.set('seed', seed);
   if (world) params.set('world', world);
   else params.delete('world');
   if (shared) params.set('players', count);

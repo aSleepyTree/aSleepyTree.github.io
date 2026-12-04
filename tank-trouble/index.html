@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Watch four bots battle in the classic white maze, then challenge one yourself.">
+<meta name="description" content="在经典白底迷宫里挑战电脑对手，或与朋友同屏对战。">
 <title data-en="Tank Arena">Tank 竞技场</title>
 <style>
   :root {
@@ -98,7 +98,7 @@
     <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">⊕</span><span data-en="Tank Arena">Tank 竞技场</span></a>
     <nav aria-label="主导航" data-en-aria-label="Main navigation">
       <a href="./web/champion-replay.html" data-en="Replays">回放</a>
-      <a href="./web/index.html" data-en="Play">试玩</a>
+      <a href="./web/index.html?engine=v1&amp;red=__human__&amp;green=sotaaaaa" data-en="Play">试玩</a>
       <a href="https://github.com/aSleepyTree/tank-trouble-arena#readme" data-en-href="https://github.com/aSleepyTree/tank-trouble-arena/blob/main/README_EN.md" data-en="Back to GitHub">返回 GitHub</a>
       <a href="?lang=en" data-language-switch>English</a>
     </nav>
@@ -112,14 +112,14 @@
       <h1 id="title"><strong data-en="Four tanks.">四辆坦克。</strong><span data-en=" One winner.">只剩一辆。</span></h1>
       <p class="lede" data-en="Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how the Classic champion handles a whole squad.">先看四辆坦克在白底迷宫里借墙反弹、各自为战，再看经典冠军怎么应付整支车队。</p>
       <div class="actions">
-        <a class="primary" href="./web/index.html?engine=v1&amp;green=v1_fast&amp;red=__human__"><span data-en="Challenge a bot">挑战电脑对手</span><span aria-hidden="true">↗</span></a>
+        <a class="primary" href="./web/index.html?engine=v1&amp;green=sotaaaaa&amp;red=__human__"><span data-en="Challenge a bot">挑战电脑对手</span><span aria-hidden="true">↗</span></a>
         <a class="secondary" href="./web/index.html?engine=v1&amp;players=2" data-en="Local multiplayer">多人同屏</a>
       </div>
       </div>
       <a class="siege-card" href="./web/champion-replay.html?match=1v4">
         <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png?v=3" data-en-srcset="./media/classic-champion-1v4-en.png?v=3">
-          <img src="./media/classic-champion-1v4-zh.gif?v=3" data-en-src="./media/classic-champion-1v4-en.gif?v=3" alt="" width="768" height="590">
+          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png?v=4" data-en-srcset="./media/classic-champion-1v4-en.png?v=4">
+          <img src="./media/classic-champion-1v4-zh.gif?v=4" data-en-src="./media/classic-champion-1v4-en.gif?v=4" alt="" width="760" height="584">
         </picture>
         <span><strong data-en="Classic champion vs. four ↗">经典冠军一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
       </a>
@@ -133,14 +133,14 @@
         </div>
         <button type="button" id="playback" aria-label="播放预览" data-en-aria-label="Play preview" data-en="Play" disabled>播放</button>
       </div>
-      <canvas id="preview" width="960" height="738" role="img" aria-label="坦克对战预览，颜色和战况标示各方" data-en-aria-label="Tank Trouble replay preview. The standings and tank colors identify the competitors."></canvas>
+      <canvas id="preview" width="960" height="738" role="img" aria-label="坦克对战预览，颜色和战况标示各方" data-en-aria-label="Tank Arena replay preview. The labels identify the strategies controlling the tanks."></canvas>
       <p class="caption"><span id="preview-note" data-en="Loading replay…">正在加载回放…</span><a id="full-replay" href="./web/champion-replay.html?match=ffa"><span data-en="Full replay">完整回放</span><span aria-hidden="true"> ↗</span></a></p>
     </div>
   </section>
   <section class="modes" aria-label="按物理模式试玩" data-en-aria-label="Play by physics mode">
-    <a href="./web/index.html?engine=v1"><h2 data-en="V1 Classic">V1 经典</h2><p data-en="Fast turns and shots off the walls.">快速转向，用反弹弹道绕过墙角。</p></a>
-    <a href="./web/index.html?engine=v2"><h2 data-en="V2 Inertia">V2 惯性</h2><p data-en="Drift around corners and brake early.">拐弯会漂移，刹车要提前。</p></a>
-    <a href="./web/index.html?engine=ood&amp;world=OOD_RICOCHET_TURBO"><h2>UniTank</h2><p data-en="27 arenas with hidden physics.">27 个物理规则隐藏的竞技场。</p></a>
+    <a href="./web/index.html?engine=v1&amp;red=__human__&amp;green=sotaaaaa"><h2 data-en="V1 Classic">V1 经典</h2><p data-en="Fast turns and shots off the walls.">快速转向，用反弹弹道绕过墙角。</p></a>
+    <a href="./web/index.html?engine=v2&amp;red=__human__&amp;green=sotaaaaa-inertia"><h2 data-en="V2 Inertia">V2 惯性</h2><p data-en="Drift around corners and brake early.">拐弯会漂移，刹车要提前。</p></a>
+    <a href="./web/index.html?engine=ood&amp;world=OOD_RICOCHET_TURBO&amp;red=__human__&amp;green=sotaaaaa-unitank"><h2>UniTank</h2><p data-en="27 arenas with hidden physics.">27 个物理规则隐藏的竞技场。</p></a>
   </section>
 </main>
 <script type="module">
@@ -149,6 +149,8 @@ import { drawClassicFfa } from './web/classic-ffa.js?v=5';
 import { localizePage, localText, localUrl } from './web/locale.js?v=3';
 
 localizePage();
+const description = document.querySelector('meta[name="description"]');
+description.content = localText(description.content, 'Challenge a bot in the classic white maze or share one screen with friends.');
 for (const [selector, attribute] of [['[data-en-src]', 'src'], ['[data-en-srcset]', 'srcset']]) {
   const image = document.querySelector(selector);
   image.setAttribute(attribute, localText(image.getAttribute(attribute), image.getAttribute(`data-en-${attribute}`)));
@@ -165,7 +167,7 @@ async function init() {
   const classic = await fetch('./web/classic-ffa.json?v=4');
   if (!classic.ok) throw new Error('Classic replay unavailable.');
   const replays = { ffa: await classic.json() };
-  const championship = fetch('./web/champion-replays.json?v=2').then(response => {
+  const championship = fetch('./web/champion-replays.json?v=3').then(response => {
     if (!response.ok) throw new Error('Championship replays unavailable.');
     return response.json();
   }).then(matches => Object.assign(replays, matches)).catch(() => null);
