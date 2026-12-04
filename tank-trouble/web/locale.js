@@ -23,6 +23,8 @@ export function localizePage() {
     if (link.hasAttribute('data-language-switch')) {
       link.href = localUrl(location.href, !english);
       link.textContent = localText('English', '简体中文');
+    } else if (english && link.dataset.enHref) {
+      link.href = link.dataset.enHref;
     } else if (link.origin === location.origin && !link.hash) {
       link.href = localUrl(link.href);
     }
