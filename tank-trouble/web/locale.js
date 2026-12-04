@@ -6,18 +6,18 @@ export function localText(chinese, translation) {
 
 export function localUrl(href, useEnglish = english) {
   const url = new URL(href, location.href);
-  if (useEnglish) url.searchParams.set('lang', 'en');
-  else url.searchParams.delete('lang');
+  url.searchParams.set('lang', useEnglish ? 'en' : 'zh');
   return url.href;
 }
 
 export function localizePage() {
   document.documentElement.lang = localText('zh-CN', 'en');
-  if (!english) {
-    for (const node of document.querySelectorAll('[data-zh]')) node.textContent = node.dataset.zh;
-    for (const node of document.querySelectorAll('[data-zh-aria-label]')) {
-      node.setAttribute('aria-label', node.dataset.zhAriaLabel);
-    }
+  const attribute = localText('data-zh', 'data-en');
+  for (const node of document.querySelectorAll(`[${attribute}]`)) {
+    node.textContent = node.getAttribute(attribute);
+  }
+  for (const node of document.querySelectorAll(`[${attribute}-aria-label]`)) {
+    node.setAttribute('aria-label', node.getAttribute(`${attribute}-aria-label`));
   }
   for (const link of document.querySelectorAll('a[href]')) {
     if (link.hasAttribute('data-language-switch')) {

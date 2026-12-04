@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Watch four bots battle in the classic white maze, then challenge one yourself.">
-<title data-zh="AI 坦克竞技场">Tank Trouble AI Arena</title>
+<title data-en="Tank Trouble AI Arena">AI 坦克竞技场</title>
 <style>
   :root {
     color-scheme: dark;
@@ -94,10 +94,10 @@
 <body>
 <header>
   <div class="wrap">
-    <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">⊕</span><span data-zh="AI 坦克竞技场">Tank Trouble AI Arena</span></a>
-    <nav aria-label="Main navigation" data-zh-aria-label="主导航">
-      <a href="./web/champion-replay.html" data-zh="回放">Replays</a>
-      <a href="./web/index.html" data-zh="试玩">Play</a>
+    <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">⊕</span><span data-en="Tank Trouble AI Arena">AI 坦克竞技场</span></a>
+    <nav aria-label="主导航" data-en-aria-label="Main navigation">
+      <a href="./web/champion-replay.html" data-en="Replays">回放</a>
+      <a href="./web/index.html" data-en="Play">试玩</a>
       <a href="?lang=en" data-language-switch>English</a>
     </nav>
   </div>
@@ -106,12 +106,12 @@
   <section class="hero" aria-labelledby="title">
     <div>
       <div class="intro">
-      <p class="eyebrow" data-zh="V1 经典 · 四车混战">V1 Classic · Free-for-all</p>
-      <h1 id="title"><strong data-zh="四辆坦克。">Four tanks.</strong><span data-zh="只剩一辆。"> One winner.</span></h1>
-      <p class="lede" data-zh="先看四辆坦克在白底迷宫里借墙反弹、各自为战，再看 GT-V31C 怎么应付整支车队。">Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how GT-V31C handles a whole squad.</p>
+      <p class="eyebrow" data-en="V1 Classic · Free-for-all">V1 经典 · 四车混战</p>
+      <h1 id="title"><strong data-en="Four tanks.">四辆坦克。</strong><span data-en=" One winner.">只剩一辆。</span></h1>
+      <p class="lede" data-en="Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how GT-V31C handles a whole squad.">先看四辆坦克在白底迷宫里借墙反弹、各自为战，再看 GT-V31C 怎么应付整支车队。</p>
       <div class="actions">
-        <a class="primary" href="./web/index.html?engine=v1&amp;green=v1_fast&amp;red=__human__"><span data-zh="挑战电脑对手">Challenge a bot</span><span aria-hidden="true">↗</span></a>
-        <a class="secondary" href="./web/champion-replay.html" data-zh="查看全部回放">Explore the replays</a>
+        <a class="primary" href="./web/index.html?engine=v1&amp;green=v1_fast&amp;red=__human__"><span data-en="Challenge a bot">挑战电脑对手</span><span aria-hidden="true">↗</span></a>
+        <a class="secondary" href="./web/champion-replay.html" data-en="Explore the replays">查看全部回放</a>
       </div>
       </div>
       <a class="siege-card" href="./web/champion-replay.html?match=1v4">
@@ -119,32 +119,32 @@
           <source media="(prefers-reduced-motion: reduce)" srcset="./media/gt-v31c-1v4-poster.png">
           <img src="./media/gt-v31c-1v4.gif" alt="" width="768" height="590">
         </picture>
-        <span><strong data-zh="GT-V31C 一打四 ↗">GT-V31C vs. four ↗</strong><small data-zh="看冠军如何破围">Watch the champion siege</small></span>
+        <span><strong data-en="GT-V31C vs. four ↗">GT-V31C 一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
       </a>
     </div>
     <div class="preview">
       <div class="switcher">
-        <div class="choices" aria-label="Replay preview" data-zh-aria-label="回放预览">
-          <button type="button" data-match="ffa" data-zh="经典混战" aria-pressed="true">Classic 4-FFA</button>
-          <button type="button" data-match="1v4" data-zh="一打四" aria-pressed="false">1 vs 4</button>
-          <button type="button" data-match="1v8" data-zh="一打八" aria-pressed="false">1 vs 8</button>
+        <div class="choices" aria-label="回放预览" data-en-aria-label="Replay preview">
+          <button type="button" data-match="ffa" data-en="Classic 4-FFA" aria-pressed="true">经典混战</button>
+          <button type="button" data-match="1v4" data-en="1 vs 4" aria-pressed="false">一打四</button>
+          <button type="button" data-match="1v8" data-en="1 vs 8" aria-pressed="false">一打八</button>
         </div>
-        <button type="button" id="playback" aria-label="Play preview" data-zh-aria-label="播放预览" data-zh="播放" disabled>Play</button>
+        <button type="button" id="playback" aria-label="播放预览" data-en-aria-label="Play preview" data-en="Play" disabled>播放</button>
       </div>
-      <canvas id="preview" width="960" height="738" role="img" aria-label="Tank Trouble replay preview. The standings and tank colors identify the competitors." data-zh-aria-label="坦克对战预览，颜色和战况标示各方"></canvas>
-      <p class="caption"><span id="preview-note" data-zh="正在加载回放…">Loading replay…</span><a id="full-replay" href="./web/champion-replay.html?match=ffa"><span data-zh="完整回放">Full replay</span><span aria-hidden="true"> ↗</span></a></p>
+      <canvas id="preview" width="960" height="738" role="img" aria-label="坦克对战预览，颜色和战况标示各方" data-en-aria-label="Tank Trouble replay preview. The standings and tank colors identify the competitors."></canvas>
+      <p class="caption"><span id="preview-note" data-en="Loading replay…">正在加载回放…</span><a id="full-replay" href="./web/champion-replay.html?match=ffa"><span data-en="Full replay">完整回放</span><span aria-hidden="true"> ↗</span></a></p>
     </div>
   </section>
-  <section class="modes" aria-label="Play by physics mode" data-zh-aria-label="按物理模式试玩">
-    <a href="./web/index.html?engine=v1"><h2 data-zh="V1 经典">V1 Classic</h2><p data-zh="快速转向，用反弹弹道绕过墙角。">Fast turns and shots off the walls.</p></a>
-    <a href="./web/index.html?engine=v2"><h2 data-zh="V2 惯性">V2 Inertia</h2><p data-zh="拐弯会漂移，刹车要提前。">Drift around corners and brake early.</p></a>
-    <a href="./web/index.html?engine=ood&amp;world=OOD_RICOCHET_TURBO"><h2>UniTank</h2><p data-zh="27 个物理规则隐藏的竞技场。">27 arenas with hidden physics.</p></a>
+  <section class="modes" aria-label="按物理模式试玩" data-en-aria-label="Play by physics mode">
+    <a href="./web/index.html?engine=v1"><h2 data-en="V1 Classic">V1 经典</h2><p data-en="Fast turns and shots off the walls.">快速转向，用反弹弹道绕过墙角。</p></a>
+    <a href="./web/index.html?engine=v2"><h2 data-en="V2 Inertia">V2 惯性</h2><p data-en="Drift around corners and brake early.">拐弯会漂移，刹车要提前。</p></a>
+    <a href="./web/index.html?engine=ood&amp;world=OOD_RICOCHET_TURBO"><h2>UniTank</h2><p data-en="27 arenas with hidden physics.">27 个物理规则隐藏的竞技场。</p></a>
   </section>
 </main>
 <script type="module">
 import { drawReplay } from './web/champion-replay.js';
 import { drawClassicFfa } from './web/classic-ffa.js';
-import { localizePage, localText, localUrl } from './web/locale.js';
+import { localizePage, localText, localUrl } from './web/locale.js?v=2';
 
 localizePage();
 

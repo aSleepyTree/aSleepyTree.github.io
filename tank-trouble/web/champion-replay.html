@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-zh="对战回放 · AI 坦克竞技场">Arena Replays | Tank Trouble</title>
+<title data-en="Arena Replays | Tank Trouble">对战回放 · AI 坦克竞技场</title>
 <style>
   * { box-sizing: border-box; }
   :root { color-scheme: dark; }
@@ -24,25 +24,25 @@
 </head>
 <body>
 <main>
-  <a href="../" data-zh="← 竞技场首页">← Arena home</a> · <a href="?lang=en" data-language-switch>English</a>
-  <h1 id="match-title" data-zh="对战回放">Arena replays</h1>
-  <p id="details" data-zh="正在加载回放…">Loading recorded matches…</p>
+  <a href="../" data-en="← Arena home">← 竞技场首页</a> · <a href="?lang=en" data-language-switch>English</a>
+  <h1 id="match-title" data-en="Arena replays">对战回放</h1>
+  <p id="details" data-en="Loading recorded matches…">正在加载回放…</p>
   <canvas id="battle" width="960" height="738" role="img"
-    aria-label="Tank Trouble match replay" data-zh-aria-label="坦克对战回放"></canvas>
+    aria-label="坦克对战回放" data-en-aria-label="Tank Trouble match replay"></canvas>
   <div class="controls" id="controls" hidden>
-    <select id="match" aria-label="Recorded match" data-zh-aria-label="选择对局">
-      <option value="ffa" data-zh="经典白底 · 四车混战">Classic white maze · Four-tank free-for-all</option>
-      <option value="1v4" data-zh="一打四 · 四柱场">1 vs 4 · Four pillars</option>
-      <option value="1v8" data-zh="一打八 · 开阔场">1 vs 8 · Open arena</option>
+    <select id="match" aria-label="选择对局" data-en-aria-label="Recorded match">
+      <option value="ffa" data-en="Classic white maze · Four-tank free-for-all">经典白底 · 四车混战</option>
+      <option value="1v4" data-en="1 vs 4 · Four pillars">一打四 · 四柱场</option>
+      <option value="1v8" data-en="1 vs 8 · Open arena">一打八 · 开阔场</option>
     </select>
-    <button type="button" id="play" data-zh="播放">Play</button>
-    <select id="speed" aria-label="Playback speed" data-zh-aria-label="播放速度">
+    <button type="button" id="play" data-en="Play">播放</button>
+    <select id="speed" aria-label="播放速度" data-en-aria-label="Playback speed">
       <option value="0.25">0.25×</option>
       <option value="0.5">0.5×</option>
       <option value="1" selected>1×</option>
       <option value="2">2×</option>
     </select>
-    <input type="range" id="timeline" min="0" value="0" aria-label="Replay position" data-zh-aria-label="回放进度">
+    <input type="range" id="timeline" min="0" value="0" aria-label="回放进度" data-en-aria-label="Replay position">
     <output id="clock" for="timeline"></output>
   </div>
   <p id="legend"></p>
@@ -50,7 +50,7 @@
 <script type="module">
 import { drawReplay } from './champion-replay.js';
 import { drawClassicFfa } from './classic-ffa.js';
-import { localizePage, localText } from './locale.js';
+import { localizePage, localText } from './locale.js?v=2';
 
 localizePage();
 

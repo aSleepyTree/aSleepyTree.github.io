@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title data-zh="实时对战 · AI 坦克竞技场">Tank Trouble AI Arena — Live 60 FPS Viewer</title>
+<title data-en="Tank Trouble AI Arena — Live 60 FPS Viewer">实时对战 · AI 坦克竞技场</title>
 <style>
   :root { --bg: #f6f7f9; --card: #ffffff; --border: #e2e6ed; --text: #1a202c; --muted: #64748b; --red: #d93829; --green: #2ca02c; }
   * { box-sizing: border-box; }
@@ -27,30 +27,30 @@
 </style>
 </head>
 <body>
-  <h1 data-zh="AI 坦克竞技场 · 实时对战">Tank Trouble AI Arena — Live 60 FPS Viewer</h1>
+  <h1 data-en="Tank Trouble AI Arena — Live 60 FPS Viewer">AI 坦克竞技场 · 实时对战</h1>
 
   <div class="panel">
     <div class="controls">
-      <label><span data-zh="引擎">Engine</span>
+      <label><span data-en="Engine">引擎</span>
         <select id="engineSel">
-          <option value="v1" data-zh="V1 经典（单挑）">V1 Classic (1v1)</option>
-          <option value="v2" data-zh="V2 惯性（单挑）">V2 Inertia (1v1)</option>
-          <option value="ood" data-zh="UniTank（27 个盲测世界）">OOD / UniTank (27 Blind Worlds)</option>
+          <option value="v1" data-en="V1 Classic (1v1)">V1 经典（单挑）</option>
+          <option value="v2" data-en="V2 Inertia (1v1)">V2 惯性（单挑）</option>
+          <option value="ood" data-en="OOD / UniTank (27 Blind Worlds)">UniTank（27 个盲测世界）</option>
         </select>
       </label>
-      <label id="worldWrap" style="display:none"><span data-zh="盲测世界">OOD World</span>
+      <label id="worldWrap" style="display:none"><span data-en="OOD World">盲测世界</span>
         <select id="worldSel"></select>
       </label>
-      <label><span data-zh="红方">Red Tank</span>
+      <label><span data-en="Red Tank">红方</span>
         <select id="redSel"></select>
       </label>
-      <label><span data-zh="绿方">Green Tank</span>
+      <label><span data-en="Green Tank">绿方</span>
         <select id="greenSel"></select>
       </label>
-      <label><span data-zh="地图种子">Seed</span>
+      <label><span data-en="Seed">地图种子</span>
         <input id="seedInp" type="number" value="100001" style="width:92px" />
       </label>
-      <label><span data-zh="速度">Speed</span>
+      <label><span data-en="Speed">速度</span>
         <select id="speedSel">
           <option value="0.5">0.5×</option>
           <option value="1" selected>1×</option>
@@ -58,24 +58,24 @@
         </select>
       </label>
       <div style="display:flex;gap:6px;align-self:flex-end">
-        <button id="btnStart" data-zh="开始 / 重开">Start / Restart</button>
-        <button id="btnPause" class="sec" data-zh="暂停">Pause</button>
-        <button id="btnNext" class="sec" data-zh="下一张图">Next Seed</button>
+        <button id="btnStart" data-en="Start / Restart">开始 / 重开</button>
+        <button id="btnPause" class="sec" data-en="Pause">暂停</button>
+        <button id="btnNext" class="sec" data-en="Next Seed">下一张图</button>
       </div>
     </div>
   </div>
 
   <div class="panel">
     <div class="hud">
-      <span class="badge b-red" id="hudRed" data-zh="红方：0">RED: 0 | 0.00 ms/t</span>
-      <span class="badge b-info" id="hudInfo" data-zh="就绪">Tick 0 | Ready</span>
-      <span class="badge b-green" id="hudGreen" data-zh="绿方：0">GREEN: 0 | 0.00 ms/t</span>
+      <span class="badge b-red" id="hudRed" data-en="RED: 0 | 0.00 ms/t">红方：0</span>
+      <span class="badge b-info" id="hudInfo" data-en="Tick 0 | Ready">就绪</span>
+      <span class="badge b-green" id="hudGreen" data-en="GREEN: 0 | 0.00 ms/t">绿方：0</span>
     </div>
     <div class="canvas-wrap">
       <canvas id="arena" width="648" height="432"></canvas>
     </div>
-    <div class="hint" data-zh="把红方或绿方设为玩家，即可用 WASD 或方向键移动，空格开火。">Pick Human on either side to drive with WASD or the arrow keys and fire with Space.</div>
-    <div class="hint"><a href="../" data-zh="竞技场首页">Arena home</a> · <a id="replay-link" href="./champion-replay.html" data-zh="看 GT-V31C 围攻回放">Watch GT-V31C take on 4 or 8 bots</a> · <a href="?lang=en" data-language-switch>English</a></div>
+    <div class="hint" data-en="Pick Human on either side to drive with WASD or the arrow keys and fire with Space.">把红方或绿方设为玩家，即可用 WASD 或方向键移动，空格开火。</div>
+    <div class="hint"><a href="../" data-en="Arena home">竞技场首页</a> · <a id="replay-link" href="./champion-replay.html" data-en="Watch GT-V31C take on 4 or 8 bots">看 GT-V31C 围攻回放</a> · <a href="?lang=en" data-language-switch>English</a></div>
   </div>
 
 <script type="module">
@@ -83,7 +83,7 @@ import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js';
 import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js';
 import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js';
 import { PRESETS } from '../engines/ood/spec.js';
-import { localizePage, localText } from '../web/locale.js';
+import { localizePage, localText } from '../web/locale.js?v=2';
 
 if (!location.pathname.endsWith('/web/index.html')) {
   document.getElementById('replay-link').href = './web/champion-replay.html';
