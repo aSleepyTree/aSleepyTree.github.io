@@ -36,8 +36,8 @@
   .hint { display: grid; gap: 4px; margin: 0; font-size: 13px; color: var(--dim); }
   .settings { display: grid; gap: 12px; padding: 16px; }
   .settings h2 { margin: 0; font-size: 16px; }
-  label, .field { display: grid; gap: 5px; min-width: 0; }
-  label span, .field > span { color: var(--dim); font-size: 13px; font-weight: 650; }
+  label { display: grid; gap: 5px; min-width: 0; }
+  label span { color: var(--dim); font-size: 13px; font-weight: 650; }
   select, input, button { min-width: 0; min-height: 44px; background: #142733; border: 1px solid #416074; border-radius: 5px; padding: 8px 11px; color: var(--text); font: inherit; }
   select, input { width: 100%; }
   button { cursor: pointer; font-weight: 700; }
@@ -45,17 +45,10 @@
   .primary { color: #081119; background: var(--mint); border-color: var(--mint); }
   .bench-fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .shared-roster { display: grid; gap: 8px; }
-  .shared-roster button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .choose-opponent { width: 100%; display: flex; gap: 10px; justify-content: space-between; align-items: center; text-align: left; }
-  #greenChoiceText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .count { margin: 0; color: var(--dim); font-size: 13px; }
   dialog { width: min(92vw, 590px); max-height: 85dvh; padding: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
   dialog::backdrop { background: rgb(4 12 18 / 76%); }
   .picker-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
   .picker-header h2 { margin: 0; font-size: 20px; }
-  .opponent-list { display: grid; gap: 6px; max-height: 54dvh; overflow-y: auto; padding: 4px; margin-top: 8px; }
-  .opponent-list button { text-align: left; overflow-wrap: anywhere; }
-  .opponent-list [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
   .control-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .key-bindings { margin-top: 10px; }
   .key-bindings > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 5px 0; }
@@ -123,15 +116,8 @@
         </select>
       </label>
       <div class="shared-roster" id="shared-roster" hidden></div>
-      <div class="field" id="greenField">
-        <span id="green-label" data-en="Green opponent">绿方对手</span>
-        <button id="choose-green" class="choose-opponent" type="button" aria-labelledby="green-label green-choice-text" aria-haspopup="dialog">
-          <span id="green-choice-text"></span><span aria-hidden="true">⌄</span>
-        </button>
-        <p id="green-count" class="count"></p>
-        <select id="greenSel" hidden></select>
-      </div>
       <label id="redField"><span data-en="Red tank">红方</span><select id="redSel"></select></label>
+      <label id="greenField"><span data-en="Green tank">绿方</span><select id="greenSel"></select></label>
       <label id="engineField"><span data-en="Engine">引擎</span>
         <select id="engineSel">
           <option value="v1" data-en="V1 Classic">V1 经典</option>
@@ -155,18 +141,6 @@
     </aside>
   </div>
 </main>
-<dialog id="opponent-picker" aria-labelledby="opponent-picker-title">
-  <div class="picker-header">
-    <h2 id="opponent-picker-title" data-en="Choose the green opponent">选择绿方对手</h2>
-    <button id="close-picker" type="button" data-en="Close">关闭</button>
-  </div>
-  <label><span data-en="Search by name or run ID">按名称或运行 ID 搜索</span>
-    <input id="opponent-filter" type="search" autocomplete="off">
-  </label>
-  <p id="opponent-result-count" class="count"></p>
-  <div id="opponent-list" class="opponent-list"></div>
-</dialog>
-
 <dialog id="control-dialog" aria-labelledby="control-title">
   <div class="picker-header">
     <h2 id="control-title" data-en="Controls and key bindings">操作与键位</h2>
@@ -245,13 +219,6 @@ const worldSel = document.getElementById('worldSel');
 const wallRule = document.getElementById('wall-rule');
 const redSel = document.getElementById('redSel');
 const greenSel = document.getElementById('greenSel');
-const chooseGreen = document.getElementById('choose-green');
-const greenChoiceText = document.getElementById('green-choice-text');
-const greenCount = document.getElementById('green-count');
-const picker = document.getElementById('opponent-picker');
-const opponentFilter = document.getElementById('opponent-filter');
-const opponentList = document.getElementById('opponent-list');
-const opponentResultCount = document.getElementById('opponent-result-count');
 const seedInp = document.getElementById('seedInp');
 const speedSel = document.getElementById('speedSel');
 const sides = [
@@ -296,7 +263,9 @@ engineSel.addEventListener('change', () => {
   startMatch(true);
 });
 playMode.addEventListener('change', () => startMatch(true));
-redSel.addEventListener('change', () => startMatch(true));
+for (const select of [redSel, greenSel]) {
+  select.addEventListener('change', () => startMatch(true));
+}
 worldSel.addEventListener('change', () => startMatch(true));
 const q = new URLSearchParams(location.search);
 if (['2', '3', '4'].includes(q.get('players'))) playMode.value = q.get('players');
@@ -323,86 +292,28 @@ if (playMode.value === 'match') {
 }
 if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
 
-function syncGreenChoice() {
-  greenChoiceText.textContent = greenSel.selectedOptions[0]?.textContent ?? '';
-  const count = greenSel.options.length;
-  greenCount.textContent = localText(`可选 ${count} 项`, `${count} options available`);
-}
-
-const pickerTitle = document.getElementById('opponent-picker-title');
-let pickerChoices = null;
-
-function renderOpponentChoices() {
-  const query = opponentFilter.value.trim().toLocaleLowerCase();
-  const results = pickerChoices.bots.filter(bot =>
-    `${bot.label} ${bot.id} ${bot.alias ?? ''}`.toLocaleLowerCase().includes(query));
-  opponentResultCount.textContent = results.length
-    ? localText(`找到 ${results.length} 项`, `${results.length} results`)
-    : localText('没有匹配的结果。', 'No matching results.');
-  opponentList.replaceChildren(...results.map(bot => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = bot.label;
-    if (bot.id === pickerChoices.selected) button.setAttribute('aria-current', 'true');
-    button.addEventListener('click', () => {
-      picker.close();
-      if (bot.id !== pickerChoices.selected) {
-        pickerChoices.assign(bot.id);
-        startMatch(true);
-      }
-    });
-    return button;
-  }));
-}
-
-function openPicker(title, bots, selected, assign) {
-  controls.clear();
-  pickerChoices = { bots, selected, assign };
-  pickerTitle.textContent = title;
-  opponentFilter.value = '';
-  renderOpponentChoices();
-  picker.showModal();
-  opponentFilter.focus();
-}
-
-chooseGreen.addEventListener('click', () => {
-  openPicker(localText('选择绿方对手', 'Choose the green opponent'),
-    [...greenSel.options].map(option => botById[option.value]), greenSel.value,
-    id => { greenSel.value = id; });
-});
-
 function showSharedRoster(lineup, engine) {
+  if (sharedRoster.dataset.engine === engine && sharedRoster.childElementCount === lineup.length) return;
+
+  sharedRoster.dataset.engine = engine;
   const bots = availableBots(engine);
   sharedRoster.replaceChildren(...lineup.map(({ id, name, botId }) => {
-    const field = document.createElement('div');
+    const field = document.createElement('label');
     const label = document.createElement('span');
-    const button = document.createElement('button');
-    const value = document.createElement('span');
-    const arrow = document.createElement('span');
-    field.className = 'field';
-    label.id = `operator-label-${id}`;
     label.className = `b-${id}`;
     label.textContent = name;
-    value.id = `operator-value-${id}`;
-    value.textContent = botById[botId].label;
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '⌄';
-    button.id = `operator-${id}`;
-    button.className = 'choose-opponent';
-    button.type = 'button';
-    button.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.addEventListener('click', () => {
-      openPicker(localText(`选择${name}操作者`, `Choose who controls ${name}`),
-        bots, botId, selected => { sharedAssignments[engine][id] = selected; });
+    const select = document.createElement('select');
+    select.id = `operator-${id}`;
+    select.replaceChildren(...bots.map(bot => new Option(bot.label, bot.id)));
+    select.value = botId;
+    select.addEventListener('change', () => {
+      sharedAssignments[engine][id] = select.value;
+      startMatch(true);
     });
-    button.append(value, arrow);
-    field.append(label, button);
+    field.append(label, select);
     return field;
   }));
 }
-document.getElementById('close-picker').addEventListener('click', () => picker.close());
-opponentFilter.addEventListener('input', renderOpponentChoices);
 
 let game = null, participants = [], helpers = BOT_HELPERS, activeMatch = null;
 let matchRequest = 0;
@@ -445,7 +356,6 @@ async function startMatch(resetScore = false) {
   const switchUrl = new URL(matchUrl);
   switchUrl.searchParams.set('lang', localText('en', 'zh'));
   languageSwitch.href = switchUrl.href;
-  syncGreenChoice();
 
   if (resetScore) scores = {};
   game = null;
@@ -485,7 +395,9 @@ async function startMatch(resetScore = false) {
   canvas.height = game.maze.rows * game.maze.cellSize;
   acc = 0; roundScored = false; paused = false;
   document.getElementById('btnPause').textContent = localText('暂停', 'Pause');
-  if (humanSides.length) canvas.focus({ preventScroll: true });
+  if (humanSides.length && !document.activeElement?.matches('select')) {
+    canvas.focus({ preventScroll: true });
+  }
   draw();
 }
 
@@ -596,7 +508,7 @@ function loop(ts) {
   if (!lastTs) lastTs = ts;
   const dt = Math.min(50, ts - lastTs);
   lastTs = ts;
-  if (!paused && !picker.open && !controls.configuring && game && !game.roundOver) {
+  if (!paused && !controls.configuring && game && !game.roundOver) {
     const spd = Number(speedSel.value) || 1;
     acc += dt * spd;
     const stepMs = 1000 / 60;
