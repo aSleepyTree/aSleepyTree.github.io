@@ -3,8 +3,9 @@
     {
       "id": "v1_fast",
       "author": "ASleepyTree",
-      "name": "GT-V31C · Fast",
-      "name_zh": "GT-V31C · 快速版",
+      "name": "SOTAAAAA",
+      "name_zh": "SOTAAAAA",
+      "alias": "sotaaaaa",
       "engine": "v1",
       "tier": "champion_fast",
       "elo": 2427.9,
@@ -14,8 +15,8 @@
     {
       "id": "v1_clean",
       "author": "ASleepyTree",
-      "name": "GT-V31C · Clean",
-      "name_zh": "GT-V31C · 精简版",
+      "name": "GT-V31C",
+      "name_zh": "GT-V31C",
       "engine": "v1",
       "tier": "champion_0diff",
       "elo": 2422.2,

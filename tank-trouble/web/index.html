@@ -111,7 +111,7 @@ const OOD_PRESET_NAMES = [
   'OOD_RECOIL_POWERUPS', 'OOD_LETHAL_WALL', 'OOD_BOUNCE_WALL', 'OOD_XLAND_ZONES',
 ];
 
-const manifest = await (await fetch('../bots_manifest.json?v=5')).json();
+const manifest = await (await fetch('../bots_manifest.json?v=6')).json();
 const mockWorlds = await (await fetch('../engines/ood/mock_ood_worlds.json')).json();
 const allWorlds = {};
 for (const w of OOD_PRESET_NAMES) allWorlds[w] = PRESETS[w];
