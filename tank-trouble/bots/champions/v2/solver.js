@@ -5,7 +5,7 @@ import {
   segmentD2, buildExactWorld, bulletRisk60, RISK_V2, bulletPenaltyAfterHorizon,
   liveBulletTicks60, otherKillerAfterSelfHit, projectedKiller, tankWaypointClear,
   PI, HALF_PI, clamp, norm, angleDiff, segCircleHitExact, continuousMazePathDist,
-} from '../shared/exact_world.js';
+} from '../shared/exact_world.js?v=2';
 import {
   TACTICS_V2, findCoverTargetShared, findSafeBankPocketsShared,
   findMirrorBankThreatsShared, evalMirrorBankDangerShared, hasFastMirrorBankShared,

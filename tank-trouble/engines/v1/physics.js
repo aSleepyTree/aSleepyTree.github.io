@@ -65,90 +65,201 @@ export function resolveCircleWalls(x, y, radius, walls, wallThickness) {
   return { x: cx, y: cy, collided };
 }
 
-// Fast axis-aligned wall-segment intersection (exact slab test specialized for H/V segments).
-function intersectRayExpandedSegment(ox, oy, dx, dy, invDx, invDy, w, pad) {
-  let minX, maxX, minY, maxY;
-  if (w.orientation === 'H') {
-    minX = w.x1 - pad; maxX = w.x2 + pad;
-    minY = w.y1 - pad; maxY = w.y1 + pad;
-  } else {
-    minX = w.x1 - pad; maxX = w.x1 + pad;
-    minY = w.y1 - pad; maxY = w.y2 + pad;
-  }
-  // Quick directional reject before division
-  if (dx >= 0 ? (ox > maxX || ox + dx < minX) : (ox < minX || ox + dx > maxX)) return null;
-  if (dy >= 0 ? (oy > maxY || oy + dy < minY) : (oy < minY || oy + dy > maxY)) return null;
+const CONTACT_EPSILON = 1e-7;
 
-  let tMin = 0;
-  let tMax = 1;
-  let hitNormalX = 0;
-  let hitNormalY = 0;
-
-  if (invDx === 0) {
-    if (ox < minX || ox > maxX) return null;
-  } else {
-    let t1 = (minX - ox) * invDx;
-    let t2 = (maxX - ox) * invDx;
-    let nx = -1;
-    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; nx = 1; }
-    if (t1 > tMin) { tMin = t1; hitNormalX = nx; hitNormalY = 0; }
-    if (t2 < tMax) tMax = t2;
-    if (tMin > tMax) return null;
-  }
-
-  if (invDy === 0) {
-    if (oy < minY || oy > maxY) return null;
-  } else {
-    let t1 = (minY - oy) * invDy;
-    let t2 = (maxY - oy) * invDy;
-    let ny = -1;
-    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; ny = 1; }
-    if (t1 > tMin) { tMin = t1; hitNormalX = 0; hitNormalY = ny; }
-    if (t2 < tMax) tMax = t2;
-    if (tMin > tMax) return null;
-  }
-
-  if (tMin <= 1e-7 || tMin > 1) return null;
-  if (dx * hitNormalX + dy * hitNormalY >= 0) return null;
-  return { t: tMin, nx: hitNormalX, ny: hitNormalY };
+function circleEntry(x, y, dx, dy, cx, cy, radius, limit) {
+  const ox = x - cx, oy = y - cy;
+  const a = dx * dx + dy * dy;
+  const b = ox * dx + oy * dy;
+  if (a === 0 || b >= 0) return null;
+  const disc = b * b - a * (ox * ox + oy * oy - radius * radius);
+  if (disc <= 0) return null;
+  const t = (-b - Math.sqrt(disc)) / a;
+  if (t < -CONTACT_EPSILON || t > limit) return null;
+  const time = Math.max(0, t);
+  return { t: time, nx: (ox + dx * time) / radius, ny: (oy + dy * time) / radius, depth: 0 };
 }
 
-// Advances a bullet with swept exact wall reflections over dt seconds.
-export function stepBulletPhysics(bullet, dt, walls, wallThickness) {
-  let remDt = dt;
-  const pad = bullet.radius + wallThickness * 0.5;
+export function resolveTankOverlaps(tanks, walls, wallThickness) {
+  for (let pass = 0; pass < 6; pass++) {
+    let separated = false;
+    for (let i = 0; i < tanks.length; i++) {
+      const a = tanks[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < tanks.length; j++) {
+        const b = tanks[j];
+        if (!b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const distance = Math.hypot(dx, dy);
+        const overlap = a.radius + b.radius - distance;
+        if (overlap <= 0.001) continue;
+        const nx = distance > CONTACT_EPSILON ? dx / distance : 1;
+        const ny = distance > CONTACT_EPSILON ? dy / distance : 0;
+        const initial = overlap / 2;
+        const apos = resolveCircleWalls(a.x - nx * initial, a.y - ny * initial, a.radius, walls, wallThickness);
+        const apush = Math.min(overlap, Math.max(0, (a.x - apos.x) * nx + (a.y - apos.y) * ny));
+        const bpos = resolveCircleWalls(b.x + nx * (overlap - apush), b.y + ny * (overlap - apush), b.radius, walls, wallThickness);
+        const bpush = Math.max(0, (bpos.x - b.x) * nx + (bpos.y - b.y) * ny);
+        const remaining = Math.max(0, overlap - apush - bpush);
+        const afinal = resolveCircleWalls(apos.x - nx * remaining, apos.y - ny * remaining, a.radius, walls, wallThickness);
+        a.x = afinal.x; a.y = afinal.y;
+        b.x = bpos.x; b.y = bpos.y;
+        separated = true;
+      }
+    }
+    if (!separated) break;
+  }
+}
+
+// An exact distance tie leaves the item available until one tank gets closer.
+export function closestPowerupTank(tanks, powerup) {
+  let closest = null, distance = Infinity;
+  for (const tank of tanks) {
+    if (!tank.alive || tank.weapon !== 'normal') continue;
+    const d = distSq(tank.x, tank.y, powerup.x, powerup.y);
+    if (d > (tank.radius + powerup.radius) ** 2) continue;
+    if (d < distance - CONTACT_EPSILON) {
+      closest = tank;
+      distance = d;
+    } else if (Math.abs(d - distance) <= CONTACT_EPSILON) {
+      closest = null;
+    }
+  }
+  return closest;
+}
+
+// Sweeps a circle against a wall with rounded caps. dx/dy is the full displacement.
+export function sweepWall(x, y, dx, dy, wall, radius, limit = 1) {
+  if (Math.max(x, x + dx * limit) < wall.x1 - radius ||
+      Math.min(x, x + dx * limit) > wall.x2 + radius ||
+      Math.max(y, y + dy * limit) < wall.y1 - radius ||
+      Math.min(y, y + dy * limit) > wall.y2 + radius) return null;
+
+  const horizontal = wall.orientation === 'H';
+  const along = horizontal ? x : y;
+  const across = horizontal ? y : x;
+  const start = horizontal ? wall.x1 : wall.y1;
+  const end = horizontal ? wall.x2 : wall.y2;
+  const center = horizontal ? wall.y1 : wall.x1;
+  const alongDelta = horizontal ? dx : dy;
+  const acrossDelta = horizontal ? dy : dx;
+
+  const cp = Math.max(start, Math.min(end, along));
+  const da = along - cp, dc = across - center;
+  const distanceSquared = da * da + dc * dc;
+  if (distanceSquared < radius * radius) {
+    const distance = Math.sqrt(distanceSquared);
+    const na = distance ? da / distance : 0;
+    const nc = distance ? dc / distance : (acrossDelta > 0 ? -1 : 1);
+    if (alongDelta * na + acrossDelta * nc >= 0) return null;
+    return { t: 0, nx: horizontal ? na : nc, ny: horizontal ? nc : na, depth: radius - distance };
+  }
+
+  let hit = null;
+  if (acrossDelta !== 0) {
+    const normal = acrossDelta > 0 ? -1 : 1;
+    const t = (center + normal * radius - across) / acrossDelta;
+    const contact = along + alongDelta * t;
+    if (t >= -CONTACT_EPSILON && t <= limit && contact >= start && contact <= end) {
+      hit = { t: Math.max(0, t), nx: horizontal ? 0 : normal, ny: horizontal ? normal : 0, depth: 0 };
+    }
+  }
+  const firstCap = circleEntry(x, y, dx, dy, wall.x1, wall.y1, radius, hit?.t ?? limit);
+  if (firstCap && (!hit || firstCap.t < hit.t)) hit = firstCap;
+  const secondCap = circleEntry(x, y, dx, dy, wall.x2, wall.y2, radius, hit?.t ?? limit);
+  if (secondCap && (!hit || secondCap.t < hit.t)) hit = secondCap;
+  return hit;
+}
+
+// Invokes the visitor for each visible leg, before any wall reflection at its end.
+export function stepBulletPhysics(bullet, dt, walls, wallThickness, options = {}) {
+  const { visitSegment, findWall, wallMode = 'reflect', bounceSpeedMul = 1,
+    bulletMinSpeed = 0, bulletMaxSpeed = Infinity } = options;
+  let remaining = dt;
+  const radius = (bullet.radius ?? bullet.r) + wallThickness * 0.5;
   let bounced = 0;
 
-  for (let iter = 0; iter < 5 && remDt > 1e-6; iter++) {
-    const dx = bullet.vx * remDt;
-    const dy = bullet.vy * remDt;
-    const invDx = Math.abs(dx) < 1e-9 ? 0 : 1 / dx;
-    const invDy = Math.abs(dy) < 1e-9 ? 0 : 1 / dy;
-    let best = null;
-
-    for (let i = 0; i < walls.length; i++) {
-      const hit = intersectRayExpandedSegment(bullet.x, bullet.y, dx, dy, invDx, invDy, walls[i], pad);
-      if (hit && (!best || hit.t < best.t)) {
-        best = hit;
+  for (let iter = 0; iter < 8 && remaining > 1e-8; iter++) {
+    if (bullet.phaseWall) {
+      const { x, y } = closestPointOnSegment(bullet.x, bullet.y,
+        bullet.phaseWall.x1, bullet.phaseWall.y1, bullet.phaseWall.x2, bullet.phaseWall.y2);
+      if (distSq(bullet.x, bullet.y, x, y) > (radius + CONTACT_EPSILON) ** 2) delete bullet.phaseWall;
+    }
+    const dx = bullet.vx * remaining, dy = bullet.vy * remaining;
+    let best = null, wallHit = null;
+    if (findWall) {
+      best = findWall(bullet.x, bullet.y, dx, dy, radius);
+    } else {
+      for (const wall of walls) {
+        if (wall === bullet.phaseWall) continue;
+        const hit = sweepWall(bullet.x, bullet.y, dx, dy, wall, radius, best?.t ?? 1);
+        if (hit && (!best || hit.t < best.t)) {
+          best = hit;
+          wallHit = wall;
+        }
       }
     }
 
-    if (!best) {
-      bullet.x += dx;
-      bullet.y += dy;
+    const t = best?.t ?? 1;
+    const x = bullet.x + dx * t, y = bullet.y + dy * t;
+    const stop = visitSegment?.(bullet.x, bullet.y, x, y, best !== null);
+    if (stop !== null && stop !== undefined) {
+      bullet.x += dx * t * stop;
+      bullet.y += dy * t * stop;
       break;
     }
+    bullet.x = x;
+    bullet.y = y;
+    if (!best) break;
 
-    const eps = 1e-4;
-    bullet.x += dx * Math.max(0, best.t - eps);
-    bullet.y += dy * Math.max(0, best.t - eps);
-    if (best.nx !== 0) bullet.vx = -bullet.vx;
-    if (best.ny !== 0) bullet.vy = -bullet.vy;
-    bullet.bounces += 1;
-    bounced += 1;
-    remDt *= Math.max(0, 1 - best.t);
+    remaining *= 1 - t;
+    if (wallMode === 'absorb') {
+      bullet.absorbed = true;
+      break;
+    }
+    if (wallMode === 'phase1' && !bullet.phasedWall) {
+      bullet.phasedWall = true;
+      bullet.phaseWall = wallHit;
+      continue;
+    }
+    const retreat = best.depth + 0.0001;
+    bullet.x += best.nx * retreat;
+    bullet.y += best.ny * retreat;
+    const dot = bullet.vx * best.nx + bullet.vy * best.ny;
+    bullet.vx -= 2 * dot * best.nx;
+    bullet.vy -= 2 * dot * best.ny;
+    if (bounceSpeedMul !== 1) {
+      const speed = Math.hypot(bullet.vx, bullet.vy);
+      if (speed > 0) {
+        const scale = Math.max(bulletMinSpeed, Math.min(bulletMaxSpeed, speed * bounceSpeedMul)) / speed;
+        bullet.vx *= scale;
+        bullet.vy *= scale;
+      }
+    }
+    bullet.bounces++;
+    bounced++;
   }
   return bounced;
+}
+
+export function trackTankImpact(tanks, bullet, selfSafeTime) {
+  const hits = [];
+  function visitSegment(x1, y1, x2, y2, endsAtWall) {
+    let first = Infinity;
+    for (const tank of tanks) {
+      if (!tank.alive ||
+          (tank.id === bullet.owner && bullet.age < selfSafeTime && bullet.bounces === 0)) continue;
+      const hit = segmentCircleHit(x1, y1, x2, y2, tank.x, tank.y, tank.radius + bullet.radius);
+      if (hit === null || (endsAtWall && hit >= 1 - CONTACT_EPSILON)) continue;
+      if (hit < first - CONTACT_EPSILON) {
+        first = hit;
+        hits.length = 0;
+      }
+      if (Math.abs(hit - first) <= CONTACT_EPSILON) hits.push(tank);
+    }
+    return hits.length ? first : null;
+  }
+  return { visitSegment, hits };
 }
 
 // Segment vs Circle intersection returning earliest t in [0, 1] or null.
@@ -176,6 +287,7 @@ export function traceRay(maze, startX, startY, angle, options = {}) {
   const maxBounces = options.maxBounces ?? 3;
   const bulletRadius = options.bulletRadius ?? 3.5;
   const targets = options.targets ?? []; // [{ id, x, y, radius, ignoreFirstDist }]
+  const findWall = options.findWall;
   const pad = bulletRadius + maze.wallThickness * 0.5;
 
   let x = startX;
@@ -190,13 +302,14 @@ export function traceRay(maze, startX, startY, angle, options = {}) {
     const rem = maxDist - traveled;
     const dx = vx * rem;
     const dy = vy * rem;
-    const invDx = Math.abs(dx) < 1e-9 ? 0 : 1 / dx;
-    const invDy = Math.abs(dy) < 1e-9 ? 0 : 1 / dy;
-
     let wallHit = null;
-    for (let i = 0; i < maze.walls.length; i++) {
-      const hit = intersectRayExpandedSegment(x, y, dx, dy, invDx, invDy, maze.walls[i], pad);
-      if (hit && (!wallHit || hit.t < wallHit.t)) wallHit = hit;
+    if (findWall) {
+      wallHit = findWall(x, y, dx, dy, pad);
+    } else {
+      for (let i = 0; i < maze.walls.length; i++) {
+        const hit = sweepWall(x, y, dx, dy, maze.walls[i], pad, wallHit?.t ?? 1);
+        if (hit && (!wallHit || hit.t < wallHit.t)) wallHit = hit;
+      }
     }
 
     const wallT = wallHit ? wallHit.t : 1;
@@ -205,13 +318,14 @@ export function traceRay(maze, startX, startY, angle, options = {}) {
 
     // Check target hits before wall hit
     let targetHit = null;
+    const ties = options.allTargetTies ? [] : null;
     for (const tgt of targets) {
       if (tgt.ignoreFirstBounce && bounces === 0) continue;
       const hitT = segmentCircleHit(x, y, segEndX, segEndY, tgt.x, tgt.y, tgt.radius + bulletRadius);
-      if (hitT !== null) {
+      if (hitT !== null && (!wallHit || hitT < 1 - CONTACT_EPSILON)) {
         const hitDist = traveled + hitT * rem * wallT;
         if (tgt.ignoreWithinDist && hitDist < tgt.ignoreWithinDist) continue;
-        if (!targetHit || hitT < targetHit.t) {
+        if (!targetHit || hitT < targetHit.t - CONTACT_EPSILON) {
           targetHit = {
             t: hitT,
             id: tgt.id,
@@ -220,23 +334,27 @@ export function traceRay(maze, startX, startY, angle, options = {}) {
             dist: hitDist,
             bounces,
           };
+          if (ties) ties.length = 0;
         }
+        if (ties && Math.abs(hitT - targetHit.t) <= CONTACT_EPSILON) ties.push(tgt.id);
       }
     }
 
     if (targetHit) {
       points.push({ x: targetHit.x, y: targetHit.y });
-      return { hitTarget: targetHit, points, bounces, totalDist: targetHit.dist };
+      return { hitTarget: targetHit, targetIds: ties, points, bounces, totalDist: targetHit.dist };
     }
 
     points.push({ x: segEndX, y: segEndY });
     traveled += rem * wallT;
     if (!wallHit) break;
 
-    x = x + dx * Math.max(0, wallHit.t - 1e-4);
-    y = y + dy * Math.max(0, wallHit.t - 1e-4);
-    if (wallHit.nx !== 0) vx = -vx;
-    if (wallHit.ny !== 0) vy = -vy;
+    const retreat = wallHit.depth + 0.0001;
+    x = segEndX + wallHit.nx * retreat;
+    y = segEndY + wallHit.ny * retreat;
+    const dot = vx * wallHit.nx + vy * wallHit.ny;
+    vx -= 2 * dot * wallHit.nx;
+    vy -= 2 * dot * wallHit.ny;
     bounces += 1;
   }
 
@@ -319,7 +437,7 @@ export function hasLineOfSight(maze, x1, y1, x2, y2, radius = 3.5) {
   return res.totalDist >= d - 1;
 }
 
-export function getMuzzlePosition(maze, tank, barrelLength, projectileRadius) {
+export function getMuzzlePosition(maze, tank, barrelLength, projectileRadius, findWall) {
   // Keep the projectile center outside its expanded wall boundary. The
   // line-of-sight helper allows a one-pixel tolerance at the endpoint.
   const clearance = 0.01;
@@ -327,6 +445,7 @@ export function getMuzzlePosition(maze, tank, barrelLength, projectileRadius) {
     maxDist: barrelLength + clearance,
     maxBounces: 0,
     bulletRadius: projectileRadius,
+    findWall,
   }).totalDist;
   const distance = wallDistance > barrelLength ? barrelLength
     : Math.min(tank.radius * 0.6, Math.max(0, wallDistance - clearance));

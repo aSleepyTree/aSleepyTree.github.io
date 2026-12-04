@@ -1,5 +1,5 @@
 // V1 Fast Pareto Bot (200 ext WR 77.5% vs #1 74.5%, SK 0.0%, 100 H2H W50/L46/D4, -36.3% shuffled / -47.8% solo)
-import { createV1ModularBot } from './v1/runner.js';
+import { createV1ModularBot } from './v1/runner.js?v=2';
 
 export default createV1ModularBot({
   id: 'v1_fast',

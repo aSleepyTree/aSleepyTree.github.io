@@ -1,3 +1,4 @@
+import { getMuzzlePosition } from '../../../engines/v1/physics.js?v=3';
 // UniTank Strict-Blind Online-SysID V4 — Part 1: Exact Spatial World + Robust Median Blind SysID.
 // STRICT ZERO-CONFIG: NEVER reads state.config, bullet.remainingLife, or zone.effect.
 
@@ -256,23 +257,10 @@ function buildWorldV4(maze) {
       }
       return true;
     },
-    muzzle(x, y, ang, radius = 13) {
-      const ux = Math.cos(ang), uy = Math.sin(ang), len = 20;
-      const ex = x + ux * len, ey = y + uy * len;
-      const c1 = ((x - minX) * invCw) | 0, r1 = ((y - minY) * invCh) | 0;
-      const c2 = ((ex - minX) * invCw) | 0, r2 = ((ey - minY) * invCh) | 0;
-      if (c1 === c2 && r1 === r2 && x >= minX && y >= minY && ex >= minX && ey >= minY && c1 < cols && r1 < rows) {
-        const idx = r1 * cols + c1;
-        if (x >= bsx0[idx] && x <= bsx1[idx] && y >= bsy0[idx] && y <= bsy1[idx]
-          && ex >= bsx0[idx] && ex <= bsx1[idx] && ey >= bsy0[idx] && ey <= bsy1[idx]) {
-          return { x: ex, y: ey };
-        }
-      }
-      world.castExact(x, y, ux * len, uy * len, 2.5 + half);
-      const distW = world.hitAxis ? len * world.hitT : len;
-      const off = distW < len - 1.0 ? radius * 0.6 : len;
-      return { x: x + ux * off, y: y + uy * off };
+    muzzle(x, y, angle, radius = 13, bulletRadius = 3.5) {
+      return getMuzzlePosition(maze, { x, y, angle, radius }, 20, bulletRadius);
     },
+
     traceTargets(sx, sy, ang, maxDist, maxB, bulR, targets, wallMode = 'reflect', tickDistance = 0) {
       let x = sx, y = sy, ux = Math.cos(ang), uy = Math.sin(ang), trav = 0, phased = false;
       const pad = bulR + half;
@@ -1065,7 +1053,7 @@ function muzzleDirectHitAdaptiveV4(world, ax, ay, aAng, aRad, bx, by, targetR, b
   if (proj < -rPad || proj > maxD + aRad * 2.5 + 12 + rPad) return -1;
   const perp = gdx * uy - gdy * ux;
   if (perp * perp > rPad * rPad) return -1;
-  const muz = world.muzzle(ax, ay, aAng, aRad);
+  const muz = world.muzzle(ax, ay, aAng, aRad, bRad);
   const pad = bRad + world.half;
   if (bulWallMode === 'phase1') {
     const ex = muz.x + ux * maxD, ey = muz.y + uy * maxD;

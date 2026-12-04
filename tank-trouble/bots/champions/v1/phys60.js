@@ -1,10 +1,10 @@
-// V1 60Hz Exact Physics & Bullet Frame Projection (Lossless 0-Diff vs GT-V31C).
+// V1 60 Hz strategy physics and bullet-frame projection.
 import {
   PI, TWO_PI, HALF_PI, V1_CFG, clamp, norm, angleDiff,
   segCircleHit, segCircleHitExact, continuousMazePathDist, buildWorld,
   liveBulletTicks60, guaranteedFirstTickImpact,
   segmentD2, buildExactWorld, pushSeg60, bulletRisk60, bulletPenaltyAfterHorizon,
-} from '../shared/exact_world.js';
+} from '../shared/exact_world.js?v=2';
 
 export {
   PI, TWO_PI, HALF_PI, V1_CFG, clamp, norm, angleDiff,

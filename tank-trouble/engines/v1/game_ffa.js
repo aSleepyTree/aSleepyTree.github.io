@@ -10,10 +10,11 @@ import {
   dist,
   resolveCircleWalls,
   stepBulletPhysics,
-  segmentCircleHit,
+  trackTankImpact,
+  resolveTankOverlaps,
   getMuzzlePosition,
-} from './physics.js?v=2';
-import { CONFIG, BOT_HELPERS } from './game.js';
+} from './physics.js?v=3';
+import { CONFIG, BOT_HELPERS } from './game.js?v=3';
 
 export { CONFIG, BOT_HELPERS };
 
@@ -182,55 +183,38 @@ export class TankTroubleFFAGame {
       tank.x = resolved.x;
       tank.y = resolved.y;
 
+    }
+
+    resolveTankOverlaps(this.tanks, this.maze.walls, this.maze.wallThickness);
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      const cmd = controls[tank.id] || {};
       tank.shootCooldown = Math.max(0, tank.shootCooldown - dt);
       if (cmd.shoot && tank.shootCooldown <= 0) {
         this._handleShoot(tank);
       }
     }
 
-    // Pairwise tank-vs-tank overlap resolution across all 6 pairs
-    for (let i = 0; i < this.tanks.length; i++) {
-      const a = this.tanks[i];
-      if (!a.alive) continue;
-      for (let j = i + 1; j < this.tanks.length; j++) {
-        const b = this.tanks[j];
-        if (!b.alive) continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const d = Math.hypot(dx, dy);
-        const minD = a.radius + b.radius;
-        if (d > 1e-6 && d < minD) {
-          const push = (minD - d) * 0.5;
-          a.x -= (dx / d) * push;
-          a.y -= (dy / d) * push;
-          b.x += (dx / d) * push;
-          b.y += (dy / d) * push;
-        }
-      }
-    }
-
     // 2. Step bullets & check hits
+    const impacts = [];
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
-      const prevX = b.x, prevY = b.y;
       b.age += dt;
       if (b.age >= b.maxLife) {
         this.bullets.splice(i, 1);
         continue;
       }
-      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness);
-      let hit = false;
-      for (const tank of this.tanks) {
-        if (!tank.alive) continue;
-        const canHit = b.owner !== tank.id || b.age >= CONFIG.selfSafeTime || b.bounces > 0;
-        if (!canHit) continue;
-        if (segmentCircleHit(prevX, prevY, b.x, b.y, tank.x, tank.y, tank.radius + b.radius) !== null) {
-          this._killTank(tank, b.owner, b.kind, b.bounces);
-          hit = true;
-          break;
-        }
+      const contact = trackTankImpact(this.tanks, b, CONFIG.selfSafeTime);
+      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, contact);
+      if (contact.hits.length) {
+        impacts.push({ bullet: b, tanks: contact.hits });
+        this.bullets.splice(i, 1);
       }
-      if (hit) this.bullets.splice(i, 1);
+    }
+    for (const { bullet, tanks } of impacts) {
+      for (const tank of tanks) {
+        if (tank.alive) this._killTank(tank, bullet.owner, bullet.kind, bullet.bounces);
+      }
     }
 
     // 3. Particle decay (browser visual)

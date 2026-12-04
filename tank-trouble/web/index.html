@@ -140,6 +140,7 @@
         </select>
       </label>
       <label id="worldWrap" style="display:none"><span data-en="Blind-physics world">盲测世界</span><select id="worldSel"></select></label>
+      <p class="hint" id="wall-rule" hidden></p>
       <div class="bench-fields">
         <label><span data-en="Map seed">地图种子</span><input id="seedInp" type="number" value="100001"></label>
         <label><span data-en="Speed">速度</span><select id="speedSel"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
@@ -183,11 +184,11 @@
 </dialog>
 
 <script type="module">
-import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js?v=2';
-import { TankTroubleFFAGame, FFA_SLOTS } from '../engines/v1/game_ffa.js?v=3';
+import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js?v=3';
+import { TankTroubleFFAGame, FFA_SLOTS } from '../engines/v1/game_ffa.js?v=4';
 import { setupPlayerControls } from '../web/player-controls.js?v=1';
-import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js';
-import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js';
+import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js?v=2';
+import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js?v=2';
 import { PRESETS } from '../engines/ood/spec.js';
 import { localizePage, localText } from '../web/locale.js?v=3';
 
@@ -231,7 +232,7 @@ const modCache = new Map();
 
 async function loadBot(id) {
   if (modCache.has(id)) return modCache.get(id);
-  const mod = (await import(`../${botById[id].file}`)).default;
+  const mod = (await import(`../${botById[id].file}?v=1.1.0`)).default;
   modCache.set(id, mod);
   return mod;
 }
@@ -241,6 +242,7 @@ const playMode = document.getElementById('playMode');
 const sharedRoster = document.getElementById('shared-roster');
 const worldWrap = document.getElementById('worldWrap');
 const worldSel = document.getElementById('worldSel');
+const wallRule = document.getElementById('wall-rule');
 const redSel = document.getElementById('redSel');
 const greenSel = document.getElementById('greenSel');
 const chooseGreen = document.getElementById('choose-green');
@@ -424,6 +426,11 @@ async function startMatch(resetScore = false) {
   if (shared) showSharedRoster(lineup, engine);
   document.getElementById('engineField').hidden = ffa;
   worldWrap.style.display = engine === 'ood' ? 'flex' : 'none';
+  const mode = allWorlds[world]?.bulletWallMode;
+  wallRule.hidden = mode !== 'phase1' && mode !== 'absorb';
+  wallRule.textContent = mode === 'phase1'
+    ? localText('此世界的普通弹可穿过第一堵墙。', 'Projectiles can pass through their first wall in this world.')
+    : localText('此世界的墙会吸收普通弹。', 'Walls absorb projectiles in this world.');
   const matchUrl = new URL(location.href);
   const params = matchUrl.searchParams;
   params.set('engine', engine);
@@ -526,10 +533,22 @@ function draw() {
 
   // Maze walls
   ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'square';
+  ctx.lineWidth = game.maze.wallThickness;
+  ctx.lineCap = 'round';
   for (const w of game.maze.walls) {
     ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+  }
+
+  // Show short-lived laser beams even when the impact resolves within one tick.
+  for (const laser of game.lasers ?? []) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, laser.life / laser.maxLife);
+    ctx.strokeStyle = laser.color ?? '#b45309';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    laser.points.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Bullets

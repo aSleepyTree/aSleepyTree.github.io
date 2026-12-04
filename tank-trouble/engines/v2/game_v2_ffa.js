@@ -6,10 +6,10 @@ import { SeededRNG } from '../v1/rng.js';
 import { generateMaze, cellCenter } from '../v1/maze.js';
 import {
   normalizeAngle, angleDiff, dist,
-  resolveCircleWalls, stepBulletPhysics, segmentCircleHit,
+  resolveCircleWalls, stepBulletPhysics, trackTankImpact, resolveTankOverlaps, getMuzzlePosition,
   traceRay, findMazePath, hasLineOfSight,
-} from '../v1/physics.js';
-import { CONFIG_V2, BOT_HELPERS_V2 } from './game_v2.js';
+} from '../v1/physics.js?v=3';
+import { CONFIG_V2, BOT_HELPERS_V2 } from './game_v2.js?v=2';
 
 export { CONFIG_V2, BOT_HELPERS_V2 };
 
@@ -139,15 +139,19 @@ export class TankTroubleV2FFAGame {
       tank.x = resolved.x;
       tank.y = resolved.y;
 
+    }
+
+    resolveTankOverlaps(this.tanks, this.maze.walls, this.maze.wallThickness);
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      const cmd = controls[tank.id] || {};
       tank.shootCooldown = Math.max(0, tank.shootCooldown - dt);
       if (cmd.shoot && tank.shootCooldown <= 0 && this.countActiveBullets(tank.id) < CONFIG_V2.maxActiveBullets) {
         const ux = Math.cos(tank.angle), uy = Math.sin(tank.angle);
-        const len = CONFIG_V2.turretLength + 2;
-        const rayCheck = traceRay(this.maze, tank.x, tank.y, tank.angle, { maxDist: len, maxBounces: 0, bulletRadius: 2.5 });
-        const off = rayCheck.totalDist < len - 1 ? tank.radius * 0.6 : len;
+        const muzzle = getMuzzlePosition(this.maze, tank, CONFIG_V2.turretLength + 2, CONFIG_V2.bulletRadius);
         this.bullets.push({
           id: this.nextBulletId++, owner: tank.id,
-          x: tank.x + ux * off, y: tank.y + uy * off,
+          x: muzzle.x, y: muzzle.y,
           vx: ux * CONFIG_V2.bulletSpeed, vy: uy * CONFIG_V2.bulletSpeed,
           radius: CONFIG_V2.bulletRadius, age: 0, maxLife: CONFIG_V2.bulletLifetime, bounces: 0,
         });
@@ -156,43 +160,27 @@ export class TankTroubleV2FFAGame {
       }
     }
 
-    for (let i = 0; i < 4; i++) {
-      for (let j = i + 1; j < 4; j++) {
-        const a = this.tanks[i], b = this.tanks[j];
-        if (!a.alive || !b.alive) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.radius + b.radius;
-        if (d > 1e-6 && d < minD) {
-          const p = (minD - d) * 0.5;
-          a.x -= (dx / d) * p; a.y -= (dy / d) * p;
-          b.x += (dx / d) * p; b.y += (dy / d) * p;
-        }
-      }
-    }
-
-    const survivors = [];
+    const survivors = [], impacts = [];
     for (const b of this.bullets) {
-      const prevX = b.x, prevY = b.y;
       b.age += dt;
       if (b.age >= b.maxLife) continue;
-      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness);
-      let consumed = false;
-      for (const tank of this.tanks) {
+      const contact = trackTankImpact(this.tanks, b, CONFIG_V2.selfSafeTime);
+      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, contact);
+      if (contact.hits.length) impacts.push({ bullet: b, tanks: contact.hits });
+      else survivors.push(b);
+    }
+    for (const { bullet, tanks } of impacts) {
+      for (const tank of tanks) {
         if (!tank.alive) continue;
-        const isSelf = b.owner === tank.id;
-        if (isSelf && b.age < CONFIG_V2.selfSafeTime && b.bounces === 0) continue;
-        if (segmentCircleHit(prevX, prevY, b.x, b.y, tank.x, tank.y, tank.radius + b.radius) !== null) {
-          tank.alive = false;
-          this.stats[tank.id].deathTick = this.tick;
-          if (isSelf) this.stats[tank.id].selfKilled = true;
-          else {
-            this.stats[b.owner].kills += 1;
-            if (b.bounces > 0) this.stats[b.owner].bounceKills += 1;
-          }
-          consumed = true;
-          break;
+        tank.alive = false;
+        const isSelf = bullet.owner === tank.id;
+        this.stats[tank.id].deathTick = this.tick;
+        if (isSelf) this.stats[tank.id].selfKilled = true;
+        else {
+          this.stats[bullet.owner].kills++;
+          if (bullet.bounces > 0) this.stats[bullet.owner].bounceKills++;
         }
       }
-      if (!consumed) survivors.push(b);
     }
     this.bullets = survivors;
 

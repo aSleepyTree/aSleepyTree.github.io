@@ -5,7 +5,7 @@ import {
   PI, TWO_PI, V1_CFG, DT, TURN60, FWD60, REV60, H60,
   clamp, norm, angleDiff, segmentD2, buildExactWorld, muzzleDirectHitDist,
   createBulletFrameBuilder, evalHeading60Hz, evalTail30, scoreSurvState,
-} from './phys60.js';
+} from './phys60.js?v=2';
 import { runFinalSafetyVetoShared } from '../shared/tactics.js';
 import {
   ensureGeoTopo, computeSafeEscapeDegree, buildStrategicField,

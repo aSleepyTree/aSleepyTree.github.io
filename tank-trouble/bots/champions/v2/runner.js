@@ -4,7 +4,7 @@
 import {
   PI, TWO_PI, clamp, norm, angleDiff, segmentD2, pushSeg60,
   guaranteedFirstTickImpact, unavoidableDirectImpact,
-} from '../shared/exact_world.js';
+} from '../shared/exact_world.js?v=2';
 import { runFinalSafetyVetoShared } from '../shared/tactics.js';
 import {
   V2_CFG, H60, PINCER_DELAY60,
@@ -13,7 +13,7 @@ import {
   muzzleDirectHitDistV2, evalUndodgeableShotV2,
   findCoverTargetV2, findSafeBankPocketsV2, findMirrorBankThreatsV2, mazePathDist,
   resolvePolicyAngleV2, solveCoupledMinimaxV3,
-} from './solver.js';
+} from './solver.js?v=2';
 
 const DT = V2_CFG.dt;
 const MAX_DO = V2_CFG.turnAccel * DT; // 0.40 rad/s per tick

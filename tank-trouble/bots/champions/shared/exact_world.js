@@ -1,5 +1,5 @@
-// Shared Bit-Exact Spatial-Grid Maze/Bullet Engine Primitives (Zero Legacy Switches).
-// Mathematically and floating-point bit-identical to core_v1/phys60.js and v2_minimax_v3_solver.js,
+// Spatial-grid strategy helpers using the simulator’s projectile geometry.
+import { getMuzzlePosition, stepBulletPhysics, sweepWall, traceRay } from '../../../engines/v1/physics.js?v=3';
 
 import {
   PI, TWO_PI, HALF_PI, V1_CFG, clamp, norm, angleDiff,
@@ -256,7 +256,7 @@ export function buildExactWorld(maze, dtDefault = V1_CFG.dt, turretLenDefault = 
   world.hitT = 1;
   world.hitAxis = 0;
 
-  world.castExact = function castExact(ox, oy, dx, dy, pad) {
+  function findExactWall(ox, oy, dx, dy, pad) {
     const invDx = Math.abs(dx) < 1e-9 ? 0 : 1 / dx;
     const invDy = Math.abs(dy) < 1e-9 ? 0 : 1 / dy;
     let c = Math.floor((ox - minX) / cw);
@@ -272,105 +272,50 @@ export function buildExactWorld(maze, dtDefault = V1_CFG.dt, turretLenDefault = 
     if (st >= 0x7fffffff) { rayStamp.fill(0); stampCur = 1; }
     const mark = stampCur;
 
-    let bestT = 2, bestW = 1e9, bestAxis = 0;
+    let best = null, bestWall = Infinity;
     for (;;) {
-      const list = outside ? allWallIds : cellBins[r * cols + c];
-      for (let j = 0; j < list.length; j++) {
-        const i = list[j];
-        if (!outside) {
-          if (rayStamp[i] === mark) continue;
-          rayStamp[i] = mark;
-        }
-        const o = i * 4;
-        const x1 = wBox[o] - pad, x2 = wBox[o + 1] + pad;
-        const y1 = wBox[o + 2] - pad, y2 = wBox[o + 3] + pad;
-        if (dx >= 0 ? (ox > x2 || ox + dx < x1) : (ox < x1 || ox + dx > x2)) continue;
-        if (dy >= 0 ? (oy > y2 || oy + dy < y1) : (oy < y1 || oy + dy > y2)) continue;
-
-        let tMin = 0, tMax = 1, nx = 0, ny = 0;
-        if (invDx === 0) {
-          if (ox < x1 || ox > x2) continue;
-        } else {
-          let t1 = (x1 - ox) * invDx, t2 = (x2 - ox) * invDx, sgn = -1;
-          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; sgn = 1; }
-          if (t1 > tMin) { tMin = t1; nx = sgn; ny = 0; }
-          if (t2 < tMax) tMax = t2;
-          if (tMin > tMax) continue;
-        }
-        if (invDy === 0) {
-          if (oy < y1 || oy > y2) continue;
-        } else {
-          let t1 = (y1 - oy) * invDy, t2 = (y2 - oy) * invDy, sgn = -1;
-          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; sgn = 1; }
-          if (t1 > tMin) { tMin = t1; nx = 0; ny = sgn; }
-          if (t2 < tMax) tMax = t2;
-          if (tMin > tMax) continue;
-        }
-        if (tMin <= 1e-7 || tMin > 1) continue;
-        if (dx * nx + dy * ny >= 0) continue;
-        if (tMin < bestT || (tMin === bestT && i < bestW)) {
-          bestT = tMin; bestW = i; bestAxis = nx !== 0 ? 1 : 2;
+      const list = outside || pad > maxPad ? allWallIds : cellBins[r * cols + c];
+      for (const i of list) {
+        if (rayStamp[i] === mark) continue;
+        rayStamp[i] = mark;
+        const hit = sweepWall(ox, oy, dx, dy, walls[i], pad, best?.t ?? 1);
+        if (hit && (!best || hit.t < best.t || (hit.t === best.t && i < bestWall))) {
+          best = hit;
+          bestWall = i;
         }
       }
-      if (outside || bestT <= (tx < ty ? tx : ty)) break;
+      if (outside || pad > maxPad || (best && best.t <= Math.min(tx, ty))) break;
       if (tx <= ty) { c += sx; tx += stepX; if (c < 0 || c >= cols) break; }
       else { r += sy; ty += stepY; if (r < 0 || r >= rows) break; }
     }
-    world.hitT = bestAxis ? bestT : 1;
-    world.hitAxis = bestAxis;
+    return best;
+  }
+
+  world.castExact = function castExact(ox, oy, dx, dy, pad) {
+    const hit = findExactWall(ox, oy, dx, dy, pad);
+    world.hitT = hit?.t ?? 1;
+    world.hitAxis = hit ? (Math.abs(hit.nx) >= Math.abs(hit.ny) ? 1 : 2) : 0;
   };
 
+  const sweepOptions = { findWall: findExactWall };
   world.stepBulletExact = function stepBulletExact(sim, dt = dtDefault) {
-    let remDt = dt;
-    const pad = sim.r + half;
-    for (let iter = 0; iter < 5 && remDt > 1e-6; iter++) {
-      const dx = sim.vx * remDt, dy = sim.vy * remDt;
-      world.castExact(sim.x, sim.y, dx, dy, pad);
-      if (!world.hitAxis) { sim.x += dx; sim.y += dy; break; }
-      const adv = Math.max(0, world.hitT - 1e-4);
-      sim.x += dx * adv; sim.y += dy * adv;
-      if (world.hitAxis === 1) sim.vx = -sim.vx; else sim.vy = -sim.vy;
-      sim.bounces += 1;
-      remDt *= Math.max(0, 1 - world.hitT);
-    }
+    stepBulletPhysics(sim, dt, walls, maze.wallThickness, sweepOptions);
     sim.age += dt;
     sim.rem -= dt;
   };
+  world.stepBullet = world.stepBulletExact;
 
-  world.muzzle = function fastMuzzle(x, y, ang, radius = V1_CFG.tankRadius, turretLen = V1_CFG.turretLength) {
-    const ux = Math.cos(ang), uy = Math.sin(ang);
-    const len = turretLen + 2;
-    const ex = x + ux * len, ey = y + uy * len;
-    const c1 = ((x - minX) * invCw) | 0, r1 = ((y - minY) * invCh) | 0;
-    const c2 = ((ex - minX) * invCw) | 0, r2 = ((ey - minY) * invCh) | 0;
-    if (c1 === c2 && r1 === r2 && x >= minX && y >= minY && ex >= minX && ey >= minY && c1 < cols && r1 < rows) {
-      const idx = r1 * cols + c1;
-      if (x >= bsx0[idx] && x <= bsx1[idx] && y >= bsy0[idx] && y <= bsy1[idx]
-        && ex >= bsx0[idx] && ex <= bsx1[idx] && ey >= bsy0[idx] && ey <= bsy1[idx]) {
-        return { x: ex, y: ey };
-      }
-    }
-    const off = world.ray(x, y, ux, uy, len, 2.5 + half) < len - 1.0 ? radius * 0.6 : len;
-    return { x: x + ux * off, y: y + uy * off };
+  world.muzzle = function muzzle(x, y, angle, radius = V1_CFG.tankRadius, turretLen = V1_CFG.turretLength) {
+    return getMuzzlePosition(maze, { x, y, angle, radius }, turretLen + 2, 3.5, findExactWall);
   };
 
-  world.muzzleExact = function muzzleExact(x, y, ang, radius = tankRadiusDefault, turretLen = turretLenDefault) {
-    const ux = Math.cos(ang), uy = Math.sin(ang);
-    const len = turretLen + 2;
-    const ex = x + ux * len, ey = y + uy * len;
-    const c1 = ((x - minX) * invCw) | 0, r1 = ((y - minY) * invCh) | 0;
-    const c2 = ((ex - minX) * invCw) | 0, r2 = ((ey - minY) * invCh) | 0;
-    if (c1 === c2 && r1 === r2 && x >= minX && y >= minY && ex >= minX && ey >= minY && c1 < cols && r1 < rows) {
-      const idx = r1 * cols + c1;
-      if (x >= bsx0[idx] && x <= bsx1[idx] && y >= bsy0[idx] && y <= bsy1[idx]
-        && ex >= bsx0[idx] && ex <= bsx1[idx] && ey >= bsy0[idx] && ey <= bsy1[idx]) {
-        return { x: ex, y: ey };
-      }
-    }
-    world.castExact(x, y, ux * len, uy * len, 2.5 + half);
-    const totalDist = world.hitAxis ? len * world.hitT : len;
-    const off = totalDist < len - 1 ? radius * 0.6 : len;
-    return { x: x + ux * off, y: y + uy * off };
+  world.muzzleExact = function muzzleExact(x, y, angle, radius = tankRadiusDefault, turretLen = turretLenDefault) {
+    return getMuzzlePosition(maze, { x, y, angle, radius }, turretLen + 2, 3.5, findExactWall);
+  };
+
+  world.traceTargets = function traceTargets(x, y, angle, maxDist, maxBounces, bulletRadius, targets) {
+    const result = traceRay(maze, x, y, angle, { maxDist, maxBounces, bulletRadius, targets, findWall: findExactWall });
+    return result.hitTarget ? { hitTarget: result.hitTarget, dist: result.totalDist, bounces: result.hitTarget.bounces } : null;
   };
 
   return world;

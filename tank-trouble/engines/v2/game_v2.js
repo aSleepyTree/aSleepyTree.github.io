@@ -11,9 +11,9 @@ import { SeededRNG } from '../v1/rng.js';
 import { generateMaze, cellCenter } from '../v1/maze.js';
 import {
   normalizeAngle, angleDiff, dist,
-  resolveCircleWalls, stepBulletPhysics, segmentCircleHit,
+  resolveCircleWalls, stepBulletPhysics, trackTankImpact, resolveTankOverlaps, getMuzzlePosition,
   traceRay, findMazePath, hasLineOfSight,
-} from '../v1/physics.js';
+} from '../v1/physics.js?v=3';
 
 export const CONFIG_V2 = {
   dt: 1 / 60,
@@ -165,15 +165,19 @@ export class TankTroubleV2Game {
       tank.x = resolved.x;
       tank.y = resolved.y;
 
+    }
+
+    resolveTankOverlaps(this.tanks, this.maze.walls, this.maze.wallThickness);
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      const cmd = controls[tank.id] || {};
       tank.shootCooldown = Math.max(0, tank.shootCooldown - dt);
       if (cmd.shoot && tank.shootCooldown <= 0 && this.countActiveBullets(tank.id) < CONFIG_V2.maxActiveBullets) {
         const ux = Math.cos(tank.angle), uy = Math.sin(tank.angle);
-        const len = CONFIG_V2.turretLength + 2;
-        const rayCheck = traceRay(this.maze, tank.x, tank.y, tank.angle, { maxDist: len, maxBounces: 0, bulletRadius: 2.5 });
-        const off = rayCheck.totalDist < len - 1 ? tank.radius * 0.6 : len;
+        const muzzle = getMuzzlePosition(this.maze, tank, CONFIG_V2.turretLength + 2, CONFIG_V2.bulletRadius);
         this.bullets.push({
           id: this.nextBulletId++, owner: tank.id,
-          x: tank.x + ux * off, y: tank.y + uy * off,
+          x: muzzle.x, y: muzzle.y,
           vx: ux * CONFIG_V2.bulletSpeed, vy: uy * CONFIG_V2.bulletSpeed,
           radius: CONFIG_V2.bulletRadius, age: 0, maxLife: CONFIG_V2.bulletLifetime, bounces: 0,
         });
@@ -182,44 +186,28 @@ export class TankTroubleV2Game {
       }
     }
 
-    // Tank-tank separation
-    if (this.tanks[0].alive && this.tanks[1].alive) {
-      const a = this.tanks[0], b = this.tanks[1];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.radius + b.radius;
-      if (d > 1e-6 && d < minD) {
-        const p = (minD - d) * 0.5;
-        a.x -= (dx / d) * p; a.y -= (dy / d) * p;
-        b.x += (dx / d) * p; b.y += (dy / d) * p;
-      }
-    }
-
-    // Bullets & hit detection
-    const survivors = [];
+    const survivors = [], impacts = [];
     for (const b of this.bullets) {
-      const prevX = b.x, prevY = b.y;
       b.age += dt;
       if (b.age >= b.maxLife) continue;
-      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness);
-      let consumed = false;
-      for (const tank of this.tanks) {
+      const contact = trackTankImpact(this.tanks, b, CONFIG_V2.selfSafeTime);
+      stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, contact);
+      if (contact.hits.length) impacts.push({ bullet: b, tanks: contact.hits });
+      else survivors.push(b);
+    }
+    for (const { bullet, tanks } of impacts) {
+      for (const tank of tanks) {
         if (!tank.alive) continue;
-        const isSelf = b.owner === tank.id;
-        if (isSelf && b.age < CONFIG_V2.selfSafeTime && b.bounces === 0) continue;
-        const hitT = segmentCircleHit(prevX, prevY, b.x, b.y, tank.x, tank.y, tank.radius + b.radius);
-        if (hitT !== null) {
-          tank.alive = false;
-          tank.deathInfo = { tick: this.tick, time: Number(this.time.toFixed(2)), killer: b.owner, isSelf, bounces: b.bounces };
-          if (isSelf) this.stats[tank.id].selfKilled = true;
-          else {
-            this.stats[b.owner].kills += 1;
-            if (b.bounces > 0) this.stats[b.owner].bounceKills += 1;
-          }
-          if (this.killGraceTimer === null) this.killGraceTimer = CONFIG_V2.postKillGrace;
-          consumed = true;
-          break;
+        tank.alive = false;
+        const isSelf = bullet.owner === tank.id;
+        tank.deathInfo = { tick: this.tick, time: Number(this.time.toFixed(2)), killer: bullet.owner, isSelf, bounces: bullet.bounces };
+        if (isSelf) this.stats[tank.id].selfKilled = true;
+        else {
+          this.stats[bullet.owner].kills++;
+          if (bullet.bounces > 0) this.stats[bullet.owner].bounceKills++;
         }
+        if (this.killGraceTimer === null) this.killGraceTimer = CONFIG_V2.postKillGrace;
       }
-      if (!consumed) survivors.push(b);
     }
     this.bullets = survivors;
 

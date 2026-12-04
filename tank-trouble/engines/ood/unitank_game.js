@@ -5,15 +5,15 @@
 //  - 2 / 3 / 4 tanks (1v1 & 4-FFA unified in one class)
 //  - Classic V1 powerups (laser / gatling / frag) toggleable via spec.enablePowerups
 //  - Strict Zero-Config Blind Mode (hideConfig: true) + legacy compat state mode
-//  - 100% 1:1 numerical parity with frozen engine/game.js, game_v2.js, and game_v2_ffa.js
+//  - Shared collision geometry with the Classic and Inertia engines.
 
 import { SeededRNG } from '../v1/rng.js';
 import { generateMaze, cellCenter } from '../v1/maze.js';
 import {
   normalizeAngle, angleDiff, dist,
-  resolveCircleWalls, stepBulletPhysics, segmentCircleHit,
+  resolveCircleWalls, stepBulletPhysics, trackTankImpact, resolveTankOverlaps, getMuzzlePosition, closestPowerupTank,
   traceRay, findMazePath, hasLineOfSight,
-} from '../v1/physics.js';
+} from '../v1/physics.js?v=3';
 import { TANK_SLOTS, CLASSIC_POWERUP_TYPES, EVENT_FLAGS, ZONE_EFFECT_MAP, UNITANK_LIMITS, makeSpec } from './spec.js';
 
 export const UNITANK_HELPERS = {
@@ -27,11 +27,7 @@ export const UNITANK_HELPERS = {
 
 // Swept bullet physics extended with optional tangential bulletAccel, bounceSpeedMul,
 // bulletCurve, bulletHoming, and bulletWallMode ('reflect' | 'absorb' | 'phase1').
-function stepUniBulletPhysics(b, dt, walls, wallThickness, spec, tanks) {
-  if (spec.bulletAccel === 0 && spec.bounceSpeedMul === 1.0 && spec.bulletCurve === 0 &&
-      spec.bulletHoming === 0 && spec.bulletWallMode === 'reflect') {
-    return stepBulletPhysics(b, dt, walls, wallThickness);
-  }
+function stepUniBulletPhysics(b, dt, walls, wallThickness, spec, tanks, visitSegment) {
   if (spec.bulletCurve !== 0 || spec.bulletHoming !== 0) {
     let dAng = spec.bulletCurve * dt;
     if (spec.bulletHoming !== 0 && tanks) {
@@ -63,32 +59,10 @@ function stepUniBulletPhysics(b, dt, walls, wallThickness, spec, tanks) {
       b.vx *= scale; b.vy *= scale;
     }
   }
-  if (spec.bulletWallMode === 'phase1' && !b.phasedWall) {
-    const prevX = b.x, prevY = b.y, prevVx = b.vx, prevVy = b.vy, prevB = b.bounces;
-    const hit = stepBulletPhysics(b, dt, walls, wallThickness);
-    if (hit > 0) {
-      b.x = prevX + prevVx * dt; b.y = prevY + prevVy * dt;
-      b.vx = prevVx; b.vy = prevVy; b.bounces = prevB; b.phasedWall = true;
-      return 0;
-    }
-    return 0;
-  }
-  const prevBounces = b.bounces;
-  const bounced = stepBulletPhysics(b, dt, walls, wallThickness);
-  if (bounced > 0 && spec.bulletWallMode === 'absorb') {
-    b.absorbed = true;
-    return bounced;
-  }
-  if (bounced > 0 && spec.bounceSpeedMul !== 1.0) {
-    const mul = Math.pow(spec.bounceSpeedMul, b.bounces - prevBounces);
-    const spd = Math.hypot(b.vx, b.vy);
-    if (spd > 1e-6) {
-      const nextSpd = Math.max(spec.bulletMinSpeed, Math.min(spec.bulletMaxSpeed, spd * mul));
-      const scale = nextSpd / spd;
-      b.vx *= scale; b.vy *= scale;
-    }
-  }
-  return bounced;
+  stepBulletPhysics(b, dt, walls, wallThickness, {
+    visitSegment, wallMode: spec.bulletWallMode, bounceSpeedMul: spec.bounceSpeedMul,
+    bulletMinSpeed: spec.bulletMinSpeed, bulletMaxSpeed: spec.bulletMaxSpeed,
+  });
 }
 
 export class UniTankGame {
@@ -349,24 +323,6 @@ export class UniTankGame {
     };
   }
 
-  _muzzlePos(tank) {
-    const s = this.spec;
-    const len = s.turretLength + 2;
-    const ux = Math.cos(tank.angle);
-    const uy = Math.sin(tank.angle);
-    const mx = tank.x + ux * len;
-    const my = tank.y + uy * len;
-    if (s.compatMode === 'v1') {
-      if (!hasLineOfSight(this.maze, tank.x, tank.y, mx, my, 2.5)) {
-        return { x: tank.x + ux * (tank.radius * 0.6), y: tank.y + uy * (tank.radius * 0.6) };
-      }
-      return { x: mx, y: my };
-    }
-    const rayCheck = traceRay(this.maze, tank.x, tank.y, tank.angle, { maxDist: len, maxBounces: 0, bulletRadius: 2.5 });
-    const off = rayCheck.totalDist < len - 1 ? tank.radius * 0.6 : len;
-    return { x: tank.x + ux * off, y: tank.y + uy * off };
-  }
-
   _applyRecoil(tank, mult = 1.0) {
     const s = this.spec;
     if (s.recoilImpulse <= 0) return;
@@ -386,7 +342,7 @@ export class UniTankGame {
   }
 
   _spawnBullet(tank, opts) {
-    const muzzle = this._muzzlePos(tank);
+    const muzzle = getMuzzlePosition(this.maze, tank, this.spec.turretLength + 2, opts.radius);
     const ang = tank.angle + (opts.spread || 0);
     const vx = Math.cos(ang) * opts.speed;
     const vy = Math.sin(ang) * opts.speed;
@@ -401,28 +357,25 @@ export class UniTankGame {
     });
   }
 
-  _fireLaser(tank) {
-    const muzzle = this._muzzlePos(tank);
-    const targets = this.tanks.filter((t) => t.alive).map((t) => ({
+  _fireLaser(tank, laserHits) {
+    const muzzle = getMuzzlePosition(this.maze, tank, this.spec.turretLength + 2, 2.5);
+    const targets = this.tanks.filter(t => t.alive).map((t) => ({
       id: t.id, x: t.x, y: t.y, radius: t.radius, ignoreFirstBounce: t.id === tank.id,
     }));
     const res = traceRay(this.maze, muzzle.x, muzzle.y, tank.angle, {
-      maxDist: 1600, maxBounces: 5, bulletRadius: 2.5, targets,
+      maxDist: 1600, maxBounces: 5, bulletRadius: 2.5, allTargetTies: true, targets,
     });
-    this.lasers.push({ points: res.points, life: 0.35, maxLife: 0.35 });
-    if (res.hitTarget) {
-      const victim = this.getTank(res.hitTarget.id);
-      if (victim && victim.alive) {
-        this._killTank(victim, tank.id, 'laser', res.hitTarget.bounces);
-      }
+    this.lasers.push({ points: res.points, color: tank.color, life: 0.35, maxLife: 0.35 });
+    for (const targetId of res.targetIds ?? []) {
+      laserHits.push({ victim: this.getTank(targetId), owner: tank.id, bounces: res.hitTarget.bounces });
     }
   }
 
-  _handleShoot(tank) {
+  _handleShoot(tank, laserHits, recoils) {
     const s = this.spec;
     if (tank.weapon === 'laser') {
-      this._fireLaser(tank);
-      this._applyRecoil(tank, 1.2);
+      this._fireLaser(tank, laserHits);
+      recoils.push({ tank, strength: 1.2 });
       tank.weapon = 'normal';
       tank.weaponAmmo = 0;
       tank.shootCooldown = 0.35;
@@ -442,7 +395,7 @@ export class UniTankGame {
     }
     if (tank.weapon === 'frag') {
       this._spawnBullet(tank, { speed: s.bulletSpeed * 0.95, radius: 4.5, maxLife: 2.2, kind: 'frag' });
-      this._applyRecoil(tank, 1.1);
+      recoils.push({ tank, strength: 1.1 });
       tank.weapon = 'normal';
       tank.weaponAmmo = 0;
       tank.shootCooldown = 0.3;
@@ -455,7 +408,7 @@ export class UniTankGame {
     this._spawnBullet(tank, {
       speed: s.bulletSpeed, radius: s.bulletRadius, maxLife: s.bulletLifetime, kind: 'normal',
     });
-    this._applyRecoil(tank, 1.0);
+    recoils.push({ tank, strength: 1.0 });
     tank.shootCooldown = s.shootCooldown;
     tank.eventFlags |= EVENT_FLAGS.FIRED;
     this.stats[tank.id].shots += 1;
@@ -481,17 +434,13 @@ export class UniTankGame {
     }
     for (let i = this.powerups.length - 1; i >= 0; i--) {
       const p = this.powerups[i];
-      for (const tank of this.tanks) {
-        if (!tank.alive || tank.weapon !== 'normal') continue;
-        if (dist(tank.x, tank.y, p.x, p.y) <= tank.radius + p.radius) {
-          tank.weapon = p.type;
-          tank.weaponAmmo = 1;
-          tank.eventFlags |= EVENT_FLAGS.POWERUP_PICKED;
-          this.stats[tank.id].powerupsPicked += 1;
-          this.powerups.splice(i, 1);
-          break;
-        }
-      }
+      const tank = closestPowerupTank(this.tanks, p);
+      if (!tank) continue;
+      tank.weapon = p.type;
+      tank.weaponAmmo = 1;
+      tank.eventFlags |= EVENT_FLAGS.POWERUP_PICKED;
+      this.stats[tank.id].powerupsPicked++;
+      this.powerups.splice(i, 1);
     }
   }
 
@@ -564,6 +513,7 @@ export class UniTankGame {
     if (this.roundOver) return;
     const s = this.spec;
     const dt = s.dt;
+    const laserHits = [], recoils = [];
     this.tick += 1;
     this.time = this.tick * dt;
 
@@ -689,6 +639,12 @@ export class UniTankGame {
         tank.y = resolved.y;
       }
 
+    }
+
+    resolveTankOverlaps(this.tanks, this.maze.walls, this.maze.wallThickness);
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      const cmd = controls[tank.id] || {};
       tank.shootCooldown = Math.max(0, tank.shootCooldown - dt);
 
       if (tank.gatlingBurst > 0) {
@@ -698,29 +654,23 @@ export class UniTankGame {
             speed: s.bulletSpeed * 1.15, radius: 2.6, maxLife: 3.5,
             spread: this.rng.float(-0.14, 0.14), kind: 'gatling',
           });
-          this._applyRecoil(tank, 0.25);
+          recoils.push({ tank, strength: 0.25 });
           tank.gatlingBurst -= 1;
           tank.gatlingTimer = 0.055;
         }
       }
 
       if (cmd.shoot && tank.shootCooldown <= 0) {
-        this._handleShoot(tank);
+        this._handleShoot(tank, laserHits, recoils);
       }
     }
 
-    // 2. Tank-tank separation
-    for (let i = 0; i < this.tanks.length; i++) {
-      for (let j = i + 1; j < this.tanks.length; j++) {
-        const a = this.tanks[i], b = this.tanks[j];
-        if (!a.alive || !b.alive) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.radius + b.radius;
-        if (d > 1e-6 && d < minD) {
-          const push = (minD - d) * 0.5;
-          a.x -= (dx / d) * push; a.y -= (dy / d) * push;
-          b.x += (dx / d) * push; b.y += (dy / d) * push;
-        }
-      }
+    for (const { victim, owner, bounces } of laserHits) {
+      if (victim.alive) this._killTank(victim, owner, 'laser', bounces);
+    }
+
+    for (const { tank, strength } of recoils) {
+      if (tank.alive) this._applyRecoil(tank, strength);
     }
 
     // 3. Powerups
@@ -729,65 +679,29 @@ export class UniTankGame {
     }
 
     // 4. Bullets
-    if (s.compatMode === 'v1') {
-      for (let i = this.bullets.length - 1; i >= 0; i--) {
-        const b = this.bullets[i];
-        const prevX = b.x, prevY = b.y;
-        b.prevVx = b.vx; b.prevVy = b.vy;
-        b.age += dt;
-        if (b.age >= b.maxLife) {
-          if (b.kind === 'frag') this._explodeFrag(b);
-          this.bullets.splice(i, 1);
-          continue;
-        }
-        stepUniBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, s, this.tanks);
-        if (b.absorbed) { this.bullets.splice(i, 1); continue; }
-        let hit = false;
-        for (const tank of this.tanks) {
-          if (!tank.alive) continue;
-          const canHit = b.owner !== tank.id || b.age >= s.selfSafeTime || b.bounces > 0;
-          if (!canHit) continue;
-          if (segmentCircleHit(prevX, prevY, b.x, b.y, tank.x, tank.y, tank.radius + b.radius) !== null) {
-            this._killTank(tank, b.owner, b.kind, b.bounces);
-            hit = true;
-            break;
-          }
-        }
-        if (hit) this.bullets.splice(i, 1);
+    const survivors = [], impacts = [], fragExplosions = [];
+    const bullets = s.compatMode === 'v1' ? [...this.bullets].reverse() : this.bullets;
+    for (const b of bullets) {
+      b.prevVx = b.vx; b.prevVy = b.vy;
+      b.age += dt;
+      if (b.age >= b.maxLife) {
+        if (b.kind === 'frag') fragExplosions.push(b);
+        continue;
       }
-    } else {
-      const survivors = [];
-      const fragExplosions = [];
-      for (let i = 0; i < this.bullets.length; i++) {
-        const b = this.bullets[i];
-        const prevX = b.x, prevY = b.y;
-        b.prevVx = b.vx; b.prevVy = b.vy;
-        b.age += dt;
-        if (b.age >= b.maxLife) {
-          if (b.kind === 'frag') fragExplosions.push(b);
-          continue;
-        }
-        stepUniBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, s, this.tanks);
-        if (b.absorbed) continue;
-        let consumed = false;
-        for (const tank of this.tanks) {
-          if (!tank.alive) continue;
-          const isSelf = b.owner === tank.id;
-          if (isSelf && b.age < s.selfSafeTime && b.bounces === 0) continue;
-          if (segmentCircleHit(prevX, prevY, b.x, b.y, tank.x, tank.y, tank.radius + b.radius) !== null) {
-            this._killTank(tank, b.owner, b.kind, b.bounces);
-            if (s.compatMode === 'v2' && this.killGraceTimer === null) {
-              this.killGraceTimer = s.postKillGrace;
-            }
-            consumed = true;
-            break;
-          }
-        }
-        if (!consumed) survivors.push(b);
-      }
-      this.bullets = survivors;
-      for (const fb of fragExplosions) this._explodeFrag(fb);
+      const contact = trackTankImpact(this.tanks, b, s.selfSafeTime);
+      stepUniBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, s, this.tanks, contact.visitSegment);
+      if (contact.hits.length) impacts.push({ bullet: b, tanks: contact.hits });
+      else if (!b.absorbed) survivors.push(b);
     }
+    for (const { bullet, tanks } of impacts) {
+      for (const tank of tanks) {
+        if (!tank.alive) continue;
+        this._killTank(tank, bullet.owner, bullet.kind, bullet.bounces);
+        if (!tank.alive && s.compatMode === 'v2' && this.killGraceTimer === null) this.killGraceTimer = s.postKillGrace;
+      }
+    }
+    this.bullets = s.compatMode === 'v1' ? survivors.reverse() : survivors;
+    for (const b of fragExplosions) this._explodeFrag(b);
 
     for (let i = this.lasers.length - 1; i >= 0; i--) {
       this.lasers[i].life -= dt;
