@@ -41,8 +41,7 @@
   .secondary { font-weight: 650; }
   .siege-card { margin-top: 24px; display: flex; align-items: center; gap: 16px; max-width: 385px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .siege-card:hover { border-color: var(--mint); }
-  .siege-card picture { flex: 0 0 128px; overflow: hidden; border-radius: 4px; }
-  .siege-card img { display: block; width: 100%; height: auto; }
+  .siege-card img { display: block; width: 128px; height: auto; border-radius: 4px; }
   .siege-card strong, .siege-card small { display: block; }
   .siege-card small { color: var(--dim); font-size: 14px; }
 
@@ -86,7 +85,7 @@
     .switcher { gap: 0; }
     .switcher button { padding-inline: 9px; }
     .caption { padding: 3px 10px; min-height: 44px; font-size: 13px; }
-    .siege-card picture { flex-basis: 94px; }
+    .siege-card img { width: 94px; }
     .modes { grid-template-columns: 1fr; margin-top: 28px; }
     .modes a + a { border-left: 0; border-top: 1px solid var(--line); }
   }
@@ -117,10 +116,7 @@
       </div>
       </div>
       <a class="siege-card" href="./web/champion-replay.html?match=1v4">
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png?v=4" data-en-srcset="./media/classic-champion-1v4-en.png?v=4">
-          <img src="./media/classic-champion-1v4-zh.gif?v=4" data-en-src="./media/classic-champion-1v4-en.gif?v=4" alt="" width="760" height="584">
-        </picture>
+        <img src="./media/classic-champion-1v4-zh.png?v=4" data-en-src="./media/classic-champion-1v4-en.png?v=4" alt="" width="760" height="584">
         <span><strong data-en="Classic champion vs. four ↗">经典冠军一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
       </a>
     </div>
@@ -144,17 +140,15 @@
   </section>
 </main>
 <script type="module">
-import { drawReplay } from './web/champion-replay.js?v=4';
-import { drawClassicFfa } from './web/classic-ffa.js?v=5';
+import { drawReplay } from './web/champion-replay.js?v=5';
+import { drawClassicFfa } from './web/classic-ffa.js?v=6';
 import { localizePage, localText, localUrl } from './web/locale.js?v=3';
 
 localizePage();
 const description = document.querySelector('meta[name="description"]');
 description.content = localText(description.content, 'Challenge a bot in the classic white maze or share one screen with friends.');
-for (const [selector, attribute] of [['[data-en-src]', 'src'], ['[data-en-srcset]', 'srcset']]) {
-  const image = document.querySelector(selector);
-  image.setAttribute(attribute, localText(image.getAttribute(attribute), image.getAttribute(`data-en-${attribute}`)));
-}
+const poster = document.querySelector('.siege-card img');
+poster.src = localText(poster.getAttribute('src'), poster.dataset.enSrc);
 
 const canvas = document.querySelector('#preview');
 const note = document.querySelector('#preview-note');

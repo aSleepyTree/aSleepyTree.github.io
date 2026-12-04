@@ -1,5 +1,5 @@
 import { localText } from './locale.js';
-import { drawTankLabels } from './replay-tank-labels.js';
+import { drawTankLabels } from './replay-tank-labels.js?v=2';
 
 const colors = { champion: '#7cf8ee', squad: '#ff8268', muted: '#a8bccc', ink: '#07121c' };
 const board = { x: 68, y: 97, width: 824 };
@@ -109,10 +109,10 @@ export function drawReplay(canvas, replay, frameIndex) {
   ctx.restore();
 
   const labels = tanks.flatMap(([x, y, , alive], slot) => alive ? [{
-    x: board.x + x * scale, y: board.y + y * scale,
+    slot, x: board.x + x * scale, y: board.y + y * scale,
     name: replay.roster[slot].name, color: slot ? colors.squad : colors.champion,
   }] : []);
-  drawTankLabels(ctx, labels, { x: board.x, y: board.y, w: board.width, h: maze.height * scale });
+  drawTankLabels(ctx, labels, { x: board.x, y: board.y, w: board.width, h: maze.height * scale }, replay, frameIndex);
 
   for (const [index, bot] of squad.entries()) {
     const x = 36 + (index % 4) * 228;

@@ -1,5 +1,5 @@
 import { localText } from './locale.js';
-import { drawTankLabels } from './replay-tank-labels.js';
+import { drawTankLabels } from './replay-tank-labels.js?v=2';
 
 const colors = ['#d93829', '#18813d', '#2563eb', '#9333ea'];
 const outlines = ['#a62216', '#13582a', '#1d4ed8', '#6b21a8'];
@@ -93,9 +93,9 @@ export function drawClassicFfa(canvas, replay, index) {
   ctx.restore();
 
   const labels = tanks.flatMap(([x, y, , alive], slot) => alive ? [{
-    x: board.x + x * scale, y: board.y + y * scale, name: roster[slot], color: colors[slot],
+    slot, x: board.x + x * scale, y: board.y + y * scale, name: roster[slot], color: colors[slot],
   }] : []);
-  drawTankLabels(ctx, labels, board);
+  drawTankLabels(ctx, labels, board, replay, index);
 
   ctx.font = '700 19px system-ui';
   for (const [slot, name] of roster.entries()) {
