@@ -25,6 +25,15 @@ export const FFA_SLOTS = [
   { id: 'purple', color: '#9333ea', darkColor: '#6b21a8' },
 ];
 
+export const SIEGE_SLOTS = [
+  ...FFA_SLOTS,
+  { id: 'orange', color: '#ea580c', darkColor: '#9a3412' },
+  { id: 'teal', color: '#0d9488', darkColor: '#115e59' },
+  { id: 'pink', color: '#db2777', darkColor: '#9d174d' },
+  { id: 'amber', color: '#ca8a04', darkColor: '#854d0e' },
+  { id: 'slate', color: '#64748b', darkColor: '#334155' },
+];
+
 export class TankTroubleFFAGame {
   constructor(options = {}) {
     this.seed = options.seed ?? 1;
@@ -44,11 +53,15 @@ export class TankTroubleFFAGame {
     this.lasers = [];
     this.nextBulletId = 1;
     this.roundOver = false;
-    this.winner = null; // slot id or 'draw'
+    this.winner = null; // slot id, 'opponents' (siege), or 'draw'
     this.endReason = null;
     this.killGraceTimer = null;
     this.events = [];
-    this.slots = FFA_SLOTS.slice(0, options.slots === 3 ? 3 : 4);
+    this.siege = options.siege === true;
+    if (this.siege && (!Number.isInteger(options.slots) || options.slots < 3 || options.slots > SIEGE_SLOTS.length)) {
+      throw new RangeError('Siege requires one solo tank and two to eight opponents.');
+    }
+    this.slots = this.siege ? SIEGE_SLOTS.slice(0, options.slots) : FFA_SLOTS.slice(0, options.slots === 3 ? 3 : 4);
     this.debugDraw = {};
     this.stats = {};
     for (const s of this.slots) {
@@ -110,9 +123,17 @@ export class TankTroubleFFAGame {
     return this.tanks.find((t) => t.id === id);
   }
 
+  opponentsRemain(alive) {
+    return alive.some(t => t.id === 'red') && alive.some(t => t.id !== 'red');
+  }
+
+  canHit(owner, target) {
+    return !this.siege || owner === target || owner === 'red' || target === 'red';
+  }
+
   getBotState(tankId) {
     const self = this.getTank(tankId);
-    const others = this.tanks.filter((t) => t.id !== tankId);
+    const others = this.tanks.filter((t) => t.id !== tankId && this.canHit(tankId, t.id));
     const aliveOthers = others.filter((t) => t.alive);
     let nearest = aliveOthers[0] || others[0];
     let bestD = Infinity;
@@ -145,7 +166,7 @@ export class TankTroubleFFAGame {
       },
       enemy: snap(nearest),
       enemies: others.map(snap),
-      bullets: this.bullets.map((b) => ({
+      bullets: this.bullets.filter(b => this.canHit(b.owner, tankId)).map((b) => ({
         id: b.id, owner: b.owner, x: b.x, y: b.y, vx: b.vx, vy: b.vy,
         radius: b.radius, age: b.age, remainingLife: Math.max(0, b.maxLife - b.age),
         bounces: b.bounces, kind: b.kind,
@@ -204,7 +225,8 @@ export class TankTroubleFFAGame {
         this.bullets.splice(i, 1);
         continue;
       }
-      const contact = trackTankImpact(this.tanks, b, CONFIG.selfSafeTime);
+      const targets = this.siege ? this.tanks.filter(t => this.canHit(b.owner, t.id)) : this.tanks;
+      const contact = trackTankImpact(targets, b, CONFIG.selfSafeTime);
       stepBulletPhysics(b, dt, this.maze.walls, this.maze.wallThickness, contact);
       if (contact.hits.length) {
         impacts.push({ bullet: b, tanks: contact.hits });
@@ -227,7 +249,8 @@ export class TankTroubleFFAGame {
 
     // 4. Round end check (<= 1 alive triggers classic grace window)
     const aliveTanks = this.tanks.filter((t) => t.alive);
-    if (aliveTanks.length <= 1 && this.killGraceTimer === null) {
+    const oneSideRemains = this.siege ? !this.opponentsRemain(aliveTanks) : aliveTanks.length <= 1;
+    if (oneSideRemains && this.killGraceTimer === null) {
       this.killGraceTimer = CONFIG.postKillGrace;
     }
     if (this.killGraceTimer !== null) {
@@ -289,7 +312,11 @@ export class TankTroubleFFAGame {
     this.roundOver = true;
     this.endReason = reason;
     const alive = this.tanks.filter((t) => t.alive);
-    this.winner = alive.length === 1 ? alive[0].id : 'draw';
+    if (this.siege && alive.length && !this.opponentsRemain(alive)) {
+      this.winner = alive[0].id === 'red' ? 'red' : 'opponents';
+    } else {
+      this.winner = !this.siege && alive.length === 1 ? alive[0].id : 'draw';
+    }
   }
 
   // Exact placement ranking: survivors rank above dead; dead ranked by later deathTick (ties broken by exact tie group).

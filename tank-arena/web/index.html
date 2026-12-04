@@ -44,6 +44,8 @@
   button:hover { border-color: var(--mint); }
   .primary { color: #081119; background: var(--mint); border-color: var(--mint); }
   .bench-fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .match-exports { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
+  .match-exports a { color: var(--mint); }
   .shared-roster { display: grid; gap: 8px; }
   dialog { width: min(92vw, 590px); max-height: 85dvh; padding: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
   dialog::backdrop { background: rgb(4 12 18 / 76%); }
@@ -104,6 +106,12 @@
       <button type="button" data-drive="right" aria-label="右转" data-en-aria-label="Turn right">→</button>
       <button type="button" data-drive="shoot" data-en="Fire">开火</button>
     </div>
+      <div class="match-exports">
+        <button id="export-match" type="button" data-en="Export match record" disabled>导出对局记录</button>
+        <button id="record-video" type="button" data-en="Record a new round" hidden>录制新一局</button>
+        <a id="download-video" hidden></a>
+        <p id="recording-status" class="hint" role="status" hidden></p>
+      </div>
     </section>
     <aside class="settings" aria-labelledby="match-settings-title">
       <h2 id="match-settings-title" data-en="Match settings">对局设置</h2>
@@ -113,6 +121,7 @@
           <option value="2" data-en="2 players · same screen">两人同屏</option>
           <option value="3" data-en="3 players · Classic">三人同屏 · 经典</option>
           <option value="4" data-en="4 players · Classic">四人同屏 · 经典</option>
+          <optgroup label="围攻 · 经典" id="siege-options"></optgroup>
         </select>
       </label>
       <div class="shared-roster" id="shared-roster" hidden></div>
@@ -159,7 +168,8 @@
 
 <script type="module">
 import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js?v=3';
-import { TankTroubleFFAGame, FFA_SLOTS } from '../engines/v1/game_ffa.js?v=4';
+import { TankTroubleFFAGame, FFA_SLOTS, SIEGE_SLOTS } from '../engines/v1/game_ffa.js?v=5';
+import { downloadMatch, recordCommands, setupVideoExport } from '../web/match-export.js?v=1';
 import { setupPlayerControls } from '../web/player-controls.js?v=1';
 import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js?v=2';
 import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js?v=2';
@@ -229,14 +239,40 @@ const sides = [
     fill: color, dark: darkColor, shell: darkColor,
   })),
 ];
-const sharedAssignments = { v1: {}, v2: {}, ood: {} };
-const sideById = Object.fromEntries(sides.map(side => [side.id, side]));
+const siegeSides = [
+  sides[0],
+  ...SIEGE_SLOTS.slice(1).map(({ id, color, darkColor }, index) => ({
+    id, name: localText(`对手 ${index + 1}`, `Opponent ${index + 1}`),
+    fill: color, dark: darkColor, shell: darkColor,
+  })),
+];
+const sharedAssignments = { v1: {}, v2: {}, ood: {}, siege: {} };
+const sideById = Object.fromEntries([...siegeSides, ...sides].map(side => [side.id, side]));
+const opponentsName = localText('围攻方', 'Opponents');
 const scoreboard = sides.map(side => document.getElementById(`hud${side.id[0].toUpperCase()}${side.id.slice(1)}`));
 const hudInfo = document.getElementById('hudInfo');
 const languageSwitch = document.querySelector('[data-language-switch]');
 const canvas = document.getElementById('arena');
 const ctx = canvas.getContext('2d');
 const controls = setupPlayerControls(canvas);
+const exportMatch = document.getElementById('export-match');
+const video = setupVideoExport(canvas, document.getElementById('record-video'),
+  document.getElementById('download-video'), document.getElementById('recording-status'),
+  () => startMatch(false, true));
+
+const siegeOptions = document.getElementById('siege-options');
+siegeOptions.label = localText('围攻 · 经典', 'Siege · Classic');
+for (let n = 2; n < SIEGE_SLOTS.length; n++) {
+  siegeOptions.append(new Option(localText(`一打${'零一二三四五六七八'[n]}`, `1 vs ${n}`), `siege-${n}`));
+}
+
+function modeSettings() {
+  const selected = playMode.value;
+  const siege = selected.startsWith('siege-');
+  const count = siege ? Number(selected.slice(6)) + 1 : Number(selected) || 2;
+  const engine = count > 2 ? 'v1' : engineSel.value;
+  return { siege, count, engine, shared: selected !== 'match', assignmentKey: siege ? 'siege' : engine };
+}
 
 for (const w of Object.keys(allWorlds)) {
   const opt = document.createElement('option');
@@ -268,7 +304,12 @@ for (const select of [redSel, greenSel]) {
 }
 worldSel.addEventListener('change', () => startMatch(true));
 const q = new URLSearchParams(location.search);
-if (['2', '3', '4'].includes(q.get('players'))) playMode.value = q.get('players');
+const urlSiege = `siege-${Number(q.get('players')) - 1}`;
+if (q.get('mode') === 'siege' && [...siegeOptions.children].some(option => option.value === urlSiege)) {
+  playMode.value = urlSiege;
+} else if (['2', '3', '4'].includes(q.get('players'))) {
+  playMode.value = q.get('players');
+}
 if (q.get('engine') && ['v1', 'v2', 'ood'].includes(q.get('engine'))) engineSel.value = q.get('engine');
 setDefaultsForEngine(engineSel.value);
 if (q.get('world') && allWorlds[q.get('world')]) worldSel.value = q.get('world');
@@ -282,20 +323,22 @@ if (playMode.value === 'match') {
     if (bot && [...select.options].some(option => option.value === bot.id)) select.value = bot.id;
   }
 } else {
-  const engine = Number(playMode.value) > 2 ? 'v1' : engineSel.value;
+  const { siege, engine, assignmentKey } = modeSettings();
   const bots = availableBots(engine);
-  for (const { id } of sides) {
+  for (const { id } of siege ? siegeSides : sides) {
     const name = q.get(id);
     const bot = botByAlias[name] ?? botById[name];
-    if (bots.includes(bot)) sharedAssignments[engine][id] = bot.id;
+    if (bots.includes(bot) && (!siege || id === 'red' || bot.id !== '__human__')) {
+      sharedAssignments[assignmentKey][id] = bot.id;
+    }
   }
 }
 if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
 
-function showSharedRoster(lineup, engine) {
-  if (sharedRoster.dataset.engine === engine && sharedRoster.childElementCount === lineup.length) return;
+function showSharedRoster(lineup, engine, assignmentKey, siege) {
+  if (sharedRoster.dataset.roster === assignmentKey && sharedRoster.childElementCount === lineup.length) return;
 
-  sharedRoster.dataset.engine = engine;
+  sharedRoster.dataset.roster = assignmentKey;
   const bots = availableBots(engine);
   sharedRoster.replaceChildren(...lineup.map(({ id, name, botId }) => {
     const field = document.createElement('label');
@@ -304,10 +347,11 @@ function showSharedRoster(lineup, engine) {
     label.textContent = name;
     const select = document.createElement('select');
     select.id = `operator-${id}`;
-    select.replaceChildren(...bots.map(bot => new Option(bot.label, bot.id)));
+    const choices = siege && id !== 'red' ? bots.filter(bot => bot.id !== '__human__') : bots;
+    select.replaceChildren(...choices.map(bot => new Option(bot.label, bot.id)));
     select.value = botId;
     select.addEventListener('change', () => {
-      sharedAssignments[engine][id] = select.value;
+      sharedAssignments[assignmentKey][id] = select.value;
       startMatch(true);
     });
     field.append(label, select);
@@ -316,25 +360,29 @@ function showSharedRoster(lineup, engine) {
 }
 
 let game = null, participants = [], helpers = BOT_HELPERS, activeMatch = null;
+let roundRecord = null;
 let matchRequest = 0;
 let paused = false, scores = {}, roundScored = false;
 let acc = 0, lastTs = 0;
 
-async function startMatch(resetScore = false) {
+async function startMatch(resetScore = false, recordVideo = false) {
   const request = ++matchRequest;
-  const count = Number(playMode.value) || 2;
-  const shared = playMode.value !== 'match';
+  video.finish();
+  video.setLoading(true);
+  exportMatch.disabled = true;
+  const { siege, count, engine, shared, assignmentKey } = modeSettings();
   const ffa = count > 2;
-  const engine = ffa ? 'v1' : engineSel.value;
   const world = engine === 'ood' ? worldSel.value : null;
   const seed = Number(seedInp.value) || 100001;
-  const lineup = sides.slice(0, count).map((side, i) => ({
-    ...side, botId: shared ? (sharedAssignments[engine][side.id] ?? '__human__') : [redSel.value, greenSel.value][i],
+  const lineup = (siege ? siegeSides : sides).slice(0, count).map((side, i) => ({
+    ...side, botId: shared
+      ? (sharedAssignments[assignmentKey][side.id] ?? (siege && i > 0 ? 'pro_tactician' : '__human__'))
+      : [redSel.value, greenSel.value][i],
   }));
   const humanSides = lineup.filter(side => side.botId === '__human__').map(side => side.id);
   document.getElementById('redField').hidden = document.getElementById('greenField').hidden = shared;
   sharedRoster.hidden = !shared;
-  if (shared) showSharedRoster(lineup, engine);
+  if (shared) showSharedRoster(lineup, engine, assignmentKey, siege);
   document.getElementById('engineField').hidden = ffa;
   worldWrap.style.display = engine === 'ood' ? 'flex' : 'none';
   const mode = allWorlds[world]?.bulletWallMode;
@@ -350,7 +398,9 @@ async function startMatch(resetScore = false) {
   else params.delete('world');
   if (shared) params.set('players', count);
   else params.delete('players');
-  for (const { id } of sides) params.delete(id);
+  if (siege) params.set('mode', 'siege');
+  else params.delete('mode');
+  for (const { id } of siegeSides) params.delete(id);
   for (const { id, botId } of lineup) params.set(id, botId);
   if (shared || new URLSearchParams(location.search).has('players')) history.replaceState(null, '', matchUrl);
   const switchUrl = new URL(matchUrl);
@@ -368,29 +418,40 @@ async function startMatch(resetScore = false) {
     if (request !== matchRequest) return;
     participants = loaded;
     if (ffa) {
-      game = new TankTroubleFFAGame({ seed, slots: count });
+      game = new TankTroubleFFAGame({ seed, slots: count, siege, recordEvents: true });
       helpers = BOT_HELPERS;
     } else if (engine === 'v1') {
-      game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: false });
+      game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: true });
       helpers = BOT_HELPERS;
     } else if (engine === 'v2') {
-      game = new TankTroubleV2Game({ seed, maxRoundTime: 40, recordEvents: false });
+      game = new TankTroubleV2Game({ seed, maxRoundTime: 40, recordEvents: true });
       helpers = BOT_HELPERS_V2;
     } else {
       const spec = allWorlds[world] || PRESETS.OOD_ICE_FAST;
-      game = new UniTankGame({ spec, seed, hideConfig: true, maxRoundTime: 30, recordEvents: false });
+      game = new UniTankGame({ spec, seed, hideConfig: true, maxRoundTime: 30, recordEvents: true });
       helpers = UNITANK_HELPERS;
     }
   } catch (error) {
     if (request !== matchRequest) return;
     hudInfo.textContent = localText('无法开始对战，请重试。', 'Could not start the match. Try again.');
     console.error(error);
+    video.setLoading(false);
     return;
   }
 
-  activeMatch = { engine, world, count };
+  activeMatch = { engine, world, count, siege };
+  roundRecord = {
+    format: 'tank-arena-round', schemaVersion: 1,
+    mode: siege ? 'siege' : ffa ? 'ffa' : 'duel',
+    engine, world, seed, ticksPerSecond: 60, maxRoundTime: game.maxRoundTime,
+    lineup: lineup.map(({ id, botId }) => ({
+      slot: id, strategy: botById[botId].alias ?? botId, name: botById[botId].label,
+      ...(siege && { team: id === 'red' ? 'solo' : 'opponents' }),
+    })),
+    commands: [],
+  };
   controls.setPlayers(humanSides);
-  scoreboard.forEach((badge, i) => { badge.hidden = i >= count; });
+  scoreboard.forEach((badge, i) => { badge.hidden = i >= (siege ? 2 : count); });
   canvas.width = game.maze.cols * game.maze.cellSize;
   canvas.height = game.maze.rows * game.maze.cellSize;
   acc = 0; roundScored = false; paused = false;
@@ -399,7 +460,25 @@ async function startMatch(resetScore = false) {
     canvas.focus({ preventScroll: true });
   }
   draw();
+  exportMatch.disabled = false;
+  video.setLoading(false);
+  if (recordVideo) video.start(recordFilename());
 }
+
+function recordFilename() {
+  return `tank-arena-${roundRecord.mode}-${roundRecord.engine}-${roundRecord.seed}`;
+}
+
+exportMatch.onclick = () => {
+  if (!game) return;
+  downloadMatch({
+    ...roundRecord,
+    result: { tick: game.tick, complete: game.roundOver, winner: game.winner, reason: game.endReason },
+    stats: game.stats,
+    events: game.events ?? game.tanks.filter(tank => tank.deathInfo)
+      .map(tank => ({ type: 'kill', victim: tank.id, ...tank.deathInfo })),
+  }, recordFilename());
+};
 
 function stepOne() {
   if (!game || game.roundOver) return;
@@ -409,10 +488,13 @@ function stepOne() {
       ? bot.decide(game.getBotState(id, { blind: activeMatch.engine === 'ood' }), helpers)
       : controls.command(id, game.getTank(id));
   }
+  roundRecord.commands.push(recordCommands(commands));
   game.step(commands);
   if (game.roundOver && !roundScored) {
     roundScored = true;
-    if (sideById[game.winner]) scores[game.winner] = (scores[game.winner] ?? 0) + 1;
+    if (game.winner && game.winner !== 'draw') scores[game.winner] = (scores[game.winner] ?? 0) + 1;
+    const finishedGame = game;
+    requestAnimationFrame(() => { if (game === finishedGame) video.finish(); });
   }
 }
 
@@ -495,11 +577,16 @@ function draw() {
     ctx.restore();
   }
 
-  participants.forEach(({ id, name }, i) => { scoreboard[i].textContent = `${name} · ${scores[id] ?? 0}`; });
+  if (activeMatch.siege) {
+    scoreboard[0].textContent = `${sides[0].name} · ${scores.red ?? 0}`;
+    scoreboard[1].textContent = `${opponentsName} · ${scores.opponents ?? 0}`;
+  } else {
+    participants.forEach(({ id, name }, i) => { scoreboard[i].textContent = `${name} · ${scores[id] ?? 0}`; });
+  }
   const seconds = Math.floor(game.tick / 60);
   const elapsed = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  const mode = activeMatch.count > 2 ? 'V1 FFA' : activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
-  const winner = sideById[game.winner]?.name;
+  const mode = activeMatch.siege ? `1 vs ${activeMatch.count - 1}` : activeMatch.count > 2 ? 'V1 FFA' : activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
+  const winner = game.winner === 'opponents' ? opponentsName : sideById[game.winner]?.name;
   const winnerLabel = winner ? localText(`${winner}获胜`, `${winner} wins`) : localText('平局', 'Draw');
   hudInfo.textContent = `${game.roundOver ? winnerLabel : mode} · ${elapsed}`;
 }
