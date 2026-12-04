@@ -12,7 +12,8 @@ import {
   traceRay,
   findMazePath,
   hasLineOfSight,
-} from './physics.js';
+  getMuzzlePosition,
+} from './physics.js?v=2';
 
 export const CONFIG = {
   dt: 1 / 60,
@@ -291,16 +292,6 @@ export class TankTroubleGame {
     }
   }
 
-  _muzzlePos(tank) {
-    const mx = tank.x + Math.cos(tank.angle) * (CONFIG.turretLength + 2);
-    const my = tank.y + Math.sin(tank.angle) * (CONFIG.turretLength + 2);
-    // Prevent shooting through a wall when pressed directly against it
-    if (!hasLineOfSight(this.maze, tank.x, tank.y, mx, my, 2.5)) {
-      return { x: tank.x + Math.cos(tank.angle) * (tank.radius * 0.6), y: tank.y + Math.sin(tank.angle) * (tank.radius * 0.6) };
-    }
-    return { x: mx, y: my };
-  }
-
   _handleShoot(tank) {
     if (tank.weapon === 'laser') {
       this._fireLaser(tank);
@@ -336,7 +327,7 @@ export class TankTroubleGame {
   }
 
   _spawnBullet(tank, opts) {
-    const muzzle = this._muzzlePos(tank);
+    const muzzle = getMuzzlePosition(this.maze, tank, CONFIG.turretLength + 2, opts.radius);
     const ang = tank.angle + (opts.spread || 0);
     this.bullets.push({
       id: this.nextBulletId++,
@@ -354,7 +345,7 @@ export class TankTroubleGame {
   }
 
   _fireLaser(tank) {
-    const muzzle = this._muzzlePos(tank);
+    const muzzle = getMuzzlePosition(this.maze, tank, CONFIG.turretLength + 2, 2.5);
     const targets = this.tanks
       .filter((t) => t.alive)
       .map((t) => ({

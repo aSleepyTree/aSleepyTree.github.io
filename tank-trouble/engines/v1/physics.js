@@ -318,3 +318,17 @@ export function hasLineOfSight(maze, x1, y1, x2, y2, radius = 3.5) {
   });
   return res.totalDist >= d - 1;
 }
+
+export function getMuzzlePosition(maze, tank, barrelLength, projectileRadius) {
+  // Keep the projectile center outside its expanded wall boundary. The
+  // line-of-sight helper allows a one-pixel tolerance at the endpoint.
+  const clearance = 0.01;
+  const wallDistance = traceRay(maze, tank.x, tank.y, tank.angle, {
+    maxDist: barrelLength + clearance,
+    maxBounces: 0,
+    bulletRadius: projectileRadius,
+  }).totalDist;
+  const distance = wallDistance > barrelLength ? barrelLength
+    : Math.min(tank.radius * 0.6, Math.max(0, wallDistance - clearance));
+  return { x: tank.x + Math.cos(tank.angle) * distance, y: tank.y + Math.sin(tank.angle) * distance };
+}

@@ -11,10 +11,8 @@ import {
   resolveCircleWalls,
   stepBulletPhysics,
   segmentCircleHit,
-  traceRay,
-  findMazePath,
-  hasLineOfSight,
-} from './physics.js';
+  getMuzzlePosition,
+} from './physics.js?v=2';
 import { CONFIG, BOT_HELPERS } from './game.js';
 
 export { CONFIG, BOT_HELPERS };
@@ -258,19 +256,10 @@ export class TankTroubleFFAGame {
     }
   }
 
-  _muzzlePos(tank) {
-    const mx = tank.x + Math.cos(tank.angle) * (CONFIG.turretLength + 2);
-    const my = tank.y + Math.sin(tank.angle) * (CONFIG.turretLength + 2);
-    if (!hasLineOfSight(this.maze, tank.x, tank.y, mx, my, 2.5)) {
-      return { x: tank.x + Math.cos(tank.angle) * (tank.radius * 0.6), y: tank.y + Math.sin(tank.angle) * (tank.radius * 0.6) };
-    }
-    return { x: mx, y: my };
-  }
-
   _handleShoot(tank) {
     const activeCount = this.bullets.filter((b) => b.owner === tank.id).length;
     if (activeCount >= CONFIG.maxActiveBullets) return;
-    const muzzle = this._muzzlePos(tank);
+    const muzzle = getMuzzlePosition(this.maze, tank, CONFIG.turretLength + 2, CONFIG.bulletRadius);
     this.bullets.push({
       id: this.nextBulletId++,
       owner: tank.id,
