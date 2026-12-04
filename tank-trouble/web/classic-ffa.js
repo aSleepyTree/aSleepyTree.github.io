@@ -1,4 +1,5 @@
 import { localText } from './locale.js';
+import { drawTankLabels } from './replay-tank-labels.js';
 
 const colors = ['#d93829', '#18813d', '#2563eb', '#9333ea'];
 const outlines = ['#a62216', '#13582a', '#1d4ed8', '#6b21a8'];
@@ -11,6 +12,9 @@ export function drawClassicFfa(canvas, replay, index) {
   const [tanks, bullets] = replay.frames[index];
   const remaining = tanks.filter(tank => tank[3]).length;
   const scale = Math.min(896 / maze.width, 554 / maze.height);
+  const w = maze.width * scale;
+  const h = maze.height * scale;
+  const board = { x: (canvas.width - w) / 2, y: 98 + (554 - h) / 2, w, h };
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -26,7 +30,7 @@ export function drawClassicFfa(canvas, replay, index) {
   ctx.textAlign = 'left';
 
   ctx.save();
-  ctx.translate((canvas.width - maze.width * scale) / 2, 98 + (554 - maze.height * scale) / 2);
+  ctx.translate(board.x, board.y);
   ctx.scale(scale, scale);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, maze.width, maze.height);
@@ -87,6 +91,11 @@ export function drawClassicFfa(canvas, replay, index) {
     ctx.restore();
   }
   ctx.restore();
+
+  const labels = tanks.flatMap(([x, y, , alive], slot) => alive ? [{
+    x: board.x + x * scale, y: board.y + y * scale, name: roster[slot], color: colors[slot],
+  }] : []);
+  drawTankLabels(ctx, labels, board);
 
   ctx.font = '700 19px system-ui';
   for (const [slot, name] of roster.entries()) {

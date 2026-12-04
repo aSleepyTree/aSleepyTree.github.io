@@ -1,4 +1,5 @@
 import { localText } from './locale.js';
+import { drawTankLabels } from './replay-tank-labels.js';
 
 const colors = { champion: '#7cf8ee', squad: '#ff8268', muted: '#a8bccc', ink: '#07121c' };
 const board = { x: 68, y: 97, width: 824 };
@@ -48,7 +49,6 @@ function drawTank(ctx, [x, y, angle, alive], slot) {
   ctx.fillRect(-3, -5, 10, 10);
   ctx.restore();
 
-  text(ctx, slot ? String(slot) : localText('冠', 'C'), x, Math.max(13, y - 29), 14, color, 'center', 800);
 }
 
 export function drawReplay(canvas, replay, frameIndex) {
@@ -108,19 +108,24 @@ export function drawReplay(canvas, replay, frameIndex) {
   tanks.forEach((tank, slot) => drawTank(ctx, tank, slot));
   ctx.restore();
 
+  const labels = tanks.flatMap(([x, y, , alive], slot) => alive ? [{
+    x: board.x + x * scale, y: board.y + y * scale,
+    name: replay.roster[slot].name, color: slot ? colors.squad : colors.champion,
+  }] : []);
+  drawTankLabels(ctx, labels, { x: board.x, y: board.y, w: board.width, h: maze.height * scale });
+
   for (const [index, bot] of squad.entries()) {
     const x = 36 + (index % 4) * 228;
     const y = 640 + Math.floor(index / 4) * 35;
-    text(ctx, String(index + 1), x, y, 17, colors.squad, 'left', 850);
-    text(ctx, bot.name, x + 24, y, 19, '#f4f8f9', 'left', 720, 194);
-    if (bot.author) text(ctx, bot.author, x + 24, y + 18, 15, colors.muted);
+    text(ctx, bot.name, x, y, 19, colors.squad, 'left', 720, 214);
+    if (bot.author) text(ctx, bot.author, x, y + 18, 15, colors.muted);
   }
 
   const status = end
     ? (replay.won ? localText('冠军获胜', 'CHAMPION WINS') : localText('围攻方获胜', 'SQUAD WINS'))
-    : impactAge < 42 ? localText(`围攻方 ${impact[1]} 号被击毁`, `SQUAD TANK ${impact[1]} DOWN`) : localText('冠军对阵围攻车队', 'CHAMPION VS. SQUAD');
+    : impactAge < 42 ? localText(`${replay.roster[impact[1]].name} 被击毁`, `${replay.roster[impact[1]].name} down`) : localText('冠军对阵围攻车队', 'CHAMPION VS. SQUAD');
   const resultColor = end && replay.won ? colors.champion : end || impactAge < 42 ? colors.squad : colors.muted;
-  text(ctx, status, 36, 708, 21, resultColor, 'left', 800);
+  text(ctx, status, 36, 708, 21, resultColor, 'left', 800, 400);
   text(ctx, `${seconds.toFixed(1)}${localText(' 秒', ' s')}`, 480, 708, 21, colors.muted, 'center');
   text(ctx, localText(`击毁 ${replay.opponents - remaining} / ${replay.opponents} 辆`, `${replay.opponents - remaining} / ${replay.opponents} ELIMINATED`), 924, 708, 21, '#f4f8f9', 'right', 800);
 }

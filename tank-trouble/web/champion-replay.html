@@ -48,8 +48,8 @@
   <p id="legend"></p>
 </main>
 <script type="module">
-import { drawReplay } from './champion-replay.js?v=3';
-import { drawClassicFfa } from './classic-ffa.js?v=4';
+import { drawReplay } from './champion-replay.js?v=4';
+import { drawClassicFfa } from './classic-ffa.js?v=5';
 import { localizePage, localText } from './locale.js?v=3';
 
 localizePage();
@@ -67,7 +67,7 @@ const clock = document.querySelector('#clock');
 
 async function init() {
   const [classic, championship] = await Promise.all([
-    fetch('./classic-ffa.json?v=3'), fetch('./champion-replays.json?v=2'),
+    fetch('./classic-ffa.json?v=4'), fetch('./champion-replays.json?v=2'),
   ]);
   if (!classic.ok || !championship.ok) throw new Error(localText('无法加载对局回放。', 'Could not load the recorded matches.'));
   const replays = { ffa: await classic.json(), ...await championship.json() };
@@ -130,10 +130,8 @@ async function init() {
       const colors = localText(['红方', '绿方', '蓝方', '紫方'], ['Red', 'Green', 'Blue', 'Purple']);
       legend.textContent = team.map((name, i) => [colors[i], name, replay.authors?.[i]].filter(Boolean).join(' · ')).join('　|　');
     } else {
-      legend.textContent = replay.roster.map(({ name, author }, i) => {
-        const slot = i || localText('冠军', 'Champion');
-        return [slot, name, author].filter(Boolean).join(' · ');
-      }).join('　|　');
+      legend.textContent = replay.roster.map(({ name, author }) =>
+        [name, author].filter(Boolean).join(' · ')).join('　|　');
     }
     paint();
   }
