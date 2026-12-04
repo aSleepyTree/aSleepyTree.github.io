@@ -261,7 +261,7 @@ const video = setupVideoExport(canvas, document.getElementById('record-video'),
   () => startMatch(false, true));
 
 const siegeOptions = document.getElementById('siege-options');
-siegeOptions.label = localText('围攻 · 经典', 'Siege · Classic');
+siegeOptions.label = localText('围攻观战 · 经典', 'Watch a siege · Classic');
 for (let n = 2; n < SIEGE_SLOTS.length; n++) {
   siegeOptions.append(new Option(localText(`一打${'零一二三四五六七八'[n]}`, `1 vs ${n}`), `siege-${n}`));
 }
@@ -376,7 +376,7 @@ async function startMatch(resetScore = false, recordVideo = false) {
   const seed = Number(seedInp.value) || 100001;
   const lineup = (siege ? siegeSides : sides).slice(0, count).map((side, i) => ({
     ...side, botId: shared
-      ? (sharedAssignments[assignmentKey][side.id] ?? (siege && i > 0 ? 'pro_tactician' : '__human__'))
+      ? (sharedAssignments[assignmentKey][side.id] ?? (siege ? (i === 0 ? 'v1_fast' : 'pro_tactician') : '__human__'))
       : [redSel.value, greenSel.value][i],
   }));
   const humanSides = lineup.filter(side => side.botId === '__human__').map(side => side.id);
@@ -578,7 +578,9 @@ function draw() {
   }
 
   if (activeMatch.siege) {
-    scoreboard[0].textContent = `${sides[0].name} · ${scores.red ?? 0}`;
+    const solo = botById[participants[0].botId];
+    const soloName = localText(solo.name_zh ?? solo.name, solo.name) ?? sides[0].name;
+    scoreboard[0].textContent = `${soloName} · ${scores.red ?? 0}`;
     scoreboard[1].textContent = `${opponentsName} · ${scores.opponents ?? 0}`;
   } else {
     participants.forEach(({ id, name }, i) => { scoreboard[i].textContent = `${name} · ${scores[id] ?? 0}`; });
