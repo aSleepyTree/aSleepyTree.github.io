@@ -400,8 +400,8 @@
     },
     {
       "id": "pro_tactician",
-      "name": "Pro Tactician",
-      "name_zh": "几何战术家",
+      "name": "Gemini 4 Hydrogen (ricochet & evasion)",
+      "name_zh": "Gemini 4 Hydrogen（反弹与避弹）",
       "author": "Gemini 4 Hydrogen",
       "author_zh": "Gemini 4 Hydrogen",
       "engine": "v1",
