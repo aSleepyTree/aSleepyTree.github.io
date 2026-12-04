@@ -1,0 +1,302 @@
+{
+  "champions": [
+    {
+      "id": "v1_fast",
+      "engine": "v1",
+      "tier": "champion_fast",
+      "elo": 2427.9,
+      "solo_ms": 4.79,
+      "file": "bots/champions/bot_v1_fast.js"
+    },
+    {
+      "id": "v1_clean",
+      "engine": "v1",
+      "tier": "champion_0diff",
+      "elo": 2422.2,
+      "solo_ms": 8.79,
+      "file": "bots/champions/bot_v1_clean.js"
+    },
+    {
+      "id": "v2_fast",
+      "engine": "v2",
+      "tier": "champion_0diff",
+      "elo": 2085.9,
+      "solo_ms": 2.65,
+      "file": "bots/champions/bot_v2_fast.js"
+    },
+    {
+      "id": "ood_fast",
+      "engine": "ood",
+      "tier": "champion_fast",
+      "elo": 2223.5,
+      "solo_ms": 1.19,
+      "file": "bots/champions/bot_ood_fast.js"
+    },
+    {
+      "id": "ood_clean",
+      "engine": "ood",
+      "tier": "champion_0diff",
+      "elo": 2269.5,
+      "solo_ms": 1.5,
+      "file": "bots/champions/bot_ood_clean.js"
+    }
+  ],
+  "llm_v1": [
+    {
+      "id": "llm_v1_t1_a",
+      "name": "Classic Advanced 1",
+      "alias": "classic-advanced-1",
+      "tier": "tier1",
+      "v1_elo": 2079.1,
+      "file": "bots/llm_v1/llm_v1_t1_a.js"
+    },
+    {
+      "id": "llm_v1_t1_b",
+      "name": "Classic Advanced 2",
+      "alias": "classic-advanced-2",
+      "tier": "tier1",
+      "v1_elo": 1969.3,
+      "file": "bots/llm_v1/llm_v1_t1_b.js"
+    },
+    {
+      "id": "llm_v1_t1_c",
+      "name": "Classic Advanced 3",
+      "alias": "classic-advanced-3",
+      "tier": "tier1",
+      "v1_elo": 1954.7,
+      "file": "bots/llm_v1/llm_v1_t1_c.js"
+    },
+    {
+      "id": "llm_v1_t1_d",
+      "name": "Classic Advanced 4",
+      "alias": "classic-advanced-4",
+      "tier": "tier1",
+      "v1_elo": 1948.1,
+      "file": "bots/llm_v1/llm_v1_t1_d.js"
+    },
+    {
+      "id": "llm_v1_t1_e",
+      "name": "Classic Advanced 5",
+      "alias": "classic-advanced-5",
+      "tier": "tier1",
+      "v1_elo": 1880.0,
+      "file": "bots/llm_v1/llm_v1_t1_e.js"
+    },
+    {
+      "id": "llm_v1_t1_f",
+      "name": "Classic Advanced 6",
+      "alias": "classic-advanced-6",
+      "tier": "tier1",
+      "v1_elo": 1848.7,
+      "file": "bots/llm_v1/llm_v1_t1_f.js"
+    },
+    {
+      "id": "llm_v1_t1_g",
+      "name": "Classic Advanced 7",
+      "alias": "classic-advanced-7",
+      "tier": "tier1",
+      "v1_elo": 1739.6,
+      "file": "bots/llm_v1/llm_v1_t1_g.js"
+    },
+    {
+      "id": "llm_v1_t2_a",
+      "name": "Classic Intermediate 1",
+      "alias": "classic-intermediate-1",
+      "tier": "tier2",
+      "v1_elo": 1722.0,
+      "file": "bots/llm_v1/llm_v1_t2_a.js"
+    },
+    {
+      "id": "llm_v1_t2_b",
+      "name": "Classic Intermediate 2",
+      "alias": "classic-intermediate-2",
+      "tier": "tier2",
+      "v1_elo": 1709.3,
+      "file": "bots/llm_v1/llm_v1_t2_b.js"
+    },
+    {
+      "id": "llm_v1_t2_c",
+      "name": "Classic Intermediate 3",
+      "alias": "classic-intermediate-3",
+      "tier": "tier2",
+      "v1_elo": 1502.4,
+      "file": "bots/llm_v1/llm_v1_t2_c.js"
+    },
+    {
+      "id": "llm_v1_t2_d",
+      "name": "Classic Intermediate 4",
+      "alias": "classic-intermediate-4",
+      "tier": "tier2",
+      "v1_elo": 1456.4,
+      "file": "bots/llm_v1/llm_v1_t2_d.js"
+    },
+    {
+      "id": "llm_v1_t2_e",
+      "name": "Classic Intermediate 5",
+      "alias": "classic-intermediate-5",
+      "tier": "tier2",
+      "v1_elo": 1450.8,
+      "file": "bots/llm_v1/llm_v1_t2_e.js"
+    },
+    {
+      "id": "llm_v1_t2_f",
+      "name": "Classic Intermediate 6",
+      "alias": "classic-intermediate-6",
+      "tier": "tier2",
+      "v1_elo": 1445.2,
+      "file": "bots/llm_v1/llm_v1_t2_f.js"
+    },
+    {
+      "id": "llm_v1_t2_g",
+      "name": "Classic Intermediate 7",
+      "alias": "classic-intermediate-7",
+      "tier": "tier2",
+      "v1_elo": 1412.5,
+      "file": "bots/llm_v1/llm_v1_t2_g.js"
+    },
+    {
+      "id": "llm_v1_t3_a",
+      "name": "Classic Starter 1",
+      "alias": "classic-starter-1",
+      "tier": "tier3",
+      "v1_elo": 1269.9,
+      "file": "bots/llm_v1/llm_v1_t3_a.js"
+    },
+    {
+      "id": "llm_v1_t3_b",
+      "name": "Classic Starter 2",
+      "alias": "classic-starter-2",
+      "tier": "tier3",
+      "v1_elo": 1159.1,
+      "file": "bots/llm_v1/llm_v1_t3_b.js"
+    },
+    {
+      "id": "llm_v1_t3_c",
+      "name": "Classic Starter 3",
+      "alias": "classic-starter-3",
+      "tier": "tier3",
+      "v1_elo": 970.6,
+      "file": "bots/llm_v1/llm_v1_t3_c.js"
+    }
+  ],
+  "llm_v2": [
+    {
+      "id": "llm_v2_t1_a",
+      "name": "Inertia Advanced 1",
+      "alias": "inertia-advanced-1",
+      "tier": "tier1",
+      "v2_elo": 1791.3,
+      "file": "bots/llm_v2/llm_v2_t1_a.js"
+    },
+    {
+      "id": "llm_v2_t1_b",
+      "name": "Inertia Advanced 2",
+      "alias": "inertia-advanced-2",
+      "tier": "tier1",
+      "v2_elo": 1734.5,
+      "file": "bots/llm_v2/llm_v2_t1_b.js"
+    },
+    {
+      "id": "llm_v2_t1_c",
+      "name": "Inertia Advanced 3",
+      "alias": "inertia-advanced-3",
+      "tier": "tier1",
+      "v2_elo": 1704.6,
+      "file": "bots/llm_v2/llm_v2_t1_c.js"
+    },
+    {
+      "id": "llm_v2_t1_d",
+      "name": "Inertia Advanced 4",
+      "alias": "inertia-advanced-4",
+      "tier": "tier1",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t1_d.js"
+    },
+    {
+      "id": "llm_v2_t1_e",
+      "name": "Inertia Advanced 5",
+      "alias": "inertia-advanced-5",
+      "tier": "tier1",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t1_e.js"
+    },
+    {
+      "id": "llm_v2_t1_f",
+      "name": "Inertia Advanced 6",
+      "alias": "inertia-advanced-6",
+      "tier": "tier1",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t1_f.js"
+    },
+    {
+      "id": "llm_v2_t2_a",
+      "name": "Inertia Intermediate 1",
+      "alias": "inertia-intermediate-1",
+      "tier": "tier2",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t2_a.js"
+    },
+    {
+      "id": "llm_v2_t2_b",
+      "name": "Inertia Intermediate 2",
+      "alias": "inertia-intermediate-2",
+      "tier": "tier2",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t2_b.js"
+    },
+    {
+      "id": "llm_v2_t2_c",
+      "name": "Inertia Intermediate 3",
+      "alias": "inertia-intermediate-3",
+      "tier": "tier2",
+      "v2_elo": 1400.1,
+      "file": "bots/llm_v2/llm_v2_t2_c.js"
+    },
+    {
+      "id": "llm_v2_t2_d",
+      "name": "Inertia Intermediate 4",
+      "alias": "inertia-intermediate-4",
+      "tier": "tier2",
+      "v2_elo": 1262.4,
+      "file": "bots/llm_v2/llm_v2_t2_d.js"
+    },
+    {
+      "id": "llm_v2_t2_e",
+      "name": "Inertia Intermediate 5",
+      "alias": "inertia-intermediate-5",
+      "tier": "tier2",
+      "v2_elo": null,
+      "file": "bots/llm_v2/llm_v2_t2_e.js"
+    }
+  ],
+  "ood_anchors": [
+    {
+      "id": "ut_v43_u3",
+      "ood_v1_elo": 2176.8,
+      "file": "bots/ood_anchors/ut_v43_u3.js"
+    },
+    {
+      "id": "ut_v4_u1",
+      "ood_v1_elo": 2011.2,
+      "file": "bots/ood_anchors/ut_v4_u1.js"
+    }
+  ],
+  "baselines": [
+    {
+      "id": "alphatank_ego",
+      "engine": "v1",
+      "tier": "rl_ceiling",
+      "v1_elo": 2225.0,
+      "solo_ms": 0.5,
+      "file": "bots/baselines/alphatank_ego.js"
+    },
+    {
+      "id": "pro_tactician",
+      "engine": "v1",
+      "tier": "rule_base",
+      "v1_elo": 1868.9,
+      "solo_ms": 0.2,
+      "file": "bots/baselines/pro_tactician.js"
+    }
+  ]
+}

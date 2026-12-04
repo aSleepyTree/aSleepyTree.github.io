@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Watch four bots battle in the classic white maze, then challenge one yourself.">
+<title>Tank Trouble AI Arena</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #081119;
+    --panel: #0b1822;
+    --line: #273b49;
+    --mint: #8df2de;
+    --white: #edf6fa;
+    --dim: #afc1cd;
+    --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--white); background: var(--bg); font: 16px/1.5 system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--mint); outline-offset: 4px; }
+  .wrap { width: min(100% - 64px, 1320px); margin-inline: auto; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wrap { min-height: 72px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+  .brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 750; }
+  .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--mint); color: var(--mint); font: 700 15px var(--mono); }
+  nav { display: flex; gap: clamp(12px, 3vw, 32px); color: var(--dim); align-items: center; }
+  nav a, .secondary { display: inline-flex; align-items: center; min-height: 44px; }
+  nav a:hover, .secondary:hover { color: var(--mint); }
+  main { padding-block: clamp(35px, 5vw, 75px) 32px; }
+  .hero { display: grid; grid-template-columns: minmax(290px, .78fr) minmax(0, 1.22fr); gap: clamp(30px, 5vw, 78px); align-items: center; }
+  .eyebrow { margin: 0 0 15px; color: var(--mint); font: 650 14px var(--mono); text-transform: uppercase; letter-spacing: .11em; }
+  h1 { margin: 0; font-weight: 820; font-size: clamp(54px, 6.5vw, 99px); line-height: .92; letter-spacing: -.065em; }
+  h1 span { display: block; color: var(--mint); }
+  .lede { max-width: 37ch; margin: 25px 0; color: var(--dim); font-size: clamp(17px, 1.5vw, 20px); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  .primary { padding: 11px 18px; min-height: 48px; display: inline-flex; align-items: center; gap: 12px; border-radius: 5px; color: #081119; background: var(--mint); font-weight: 780; }
+  .primary:hover { background: #b7ffef; }
+  .secondary { font-weight: 650; }
+  .siege-card { margin-top: 24px; display: flex; align-items: center; gap: 16px; max-width: 385px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .siege-card:hover { border-color: var(--mint); }
+  .siege-card picture { flex: 0 0 128px; overflow: hidden; border-radius: 4px; }
+  .siege-card img { display: block; width: 100%; height: auto; }
+  .siege-card strong, .siege-card small { display: block; }
+  .siege-card small { color: var(--dim); font-size: 14px; }
+
+  .preview { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+  .switcher { display: flex; align-items: stretch; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
+  .choices { display: flex; }
+  .switcher button { border: 0; background: transparent; padding: 0 15px; min-height: 48px; font: 650 14px var(--mono); }
+  .choices button { color: var(--dim); }
+  .choices button[aria-pressed='true'] { background: #162b34; color: var(--mint); box-shadow: inset 0 -2px var(--mint); }
+  .switcher button:hover { color: var(--mint); }
+  .switcher button:focus-visible { outline-offset: -4px; }
+  canvas { display: block; width: 100%; height: auto; background: #07121c; }
+  .caption { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; padding: 8px 15px; min-height: 52px; color: var(--dim); border-top: 1px solid var(--line); font-size: 14px; }
+  .caption a { color: var(--mint); display: inline-flex; align-items: center; min-height: 44px; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 44px; border-block: 1px solid var(--line); }
+  .modes a { display: block; padding: 18px 20px; min-width: 0; }
+  .modes a + a { border-left: 1px solid var(--line); }
+  .modes a:hover { background: var(--panel); }
+  .modes h2 { font-size: 17px; margin: 0 0 4px; }
+  .modes p { margin: 0; color: var(--dim); font-size: 15px; }
+  @media (max-width: 820px) {
+    .wrap { width: min(100% - 36px, 660px); }
+    .hero { grid-template-columns: 1fr; }
+    .hero > div:first-child { display: contents; }
+    .hero .intro { grid-row: 1; }
+    .preview { grid-row: 2; }
+    .siege-card { grid-row: 3; margin-top: 0; }
+    h1 { font-size: clamp(54px, 11vw, 86px); }
+  }
+  @media (max-width: 460px) {
+    .wrap { width: calc(100% - 28px); }
+    header .wrap { min-height: 60px; }
+    .brand { font-size: 15px; gap: 7px; }
+    nav { font-size: 14px; }
+    main { padding-top: 23px; }
+    .hero { gap: 16px; }
+    .eyebrow { margin-bottom: 10px; }
+    h1 { font-size: clamp(43px, 12vw, 54px); }
+    .lede { margin: 14px 0; font-size: 16px; }
+    .switcher { gap: 0; }
+    .switcher button { padding-inline: 9px; }
+    .caption { padding: 3px 10px; min-height: 44px; font-size: 13px; }
+    .siege-card picture { flex-basis: 94px; }
+    .modes { grid-template-columns: 1fr; margin-top: 28px; }
+    .modes a + a { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">⊕</span>Tank Trouble AI Arena</a>
+    <nav aria-label="Main navigation">
+      <a href="./web/champion-replay.html">Replays</a>
+      <a href="./web/index.html">Play</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <div class="intro">
+      <p class="eyebrow">V1 Classic · Free-for-all</p>
+      <h1 id="title">Four tanks.<span> One winner.</span></h1>
+      <p class="lede">Four bots trade ricochets in the classic white maze. Watch the free-for-all, then see how GT-V31C handles a whole squad.</p>
+      <div class="actions">
+        <a class="primary" href="./web/index.html?engine=v1&amp;green=v1_fast&amp;red=__human__">Challenge a bot <span aria-hidden="true">↗</span></a>
+        <a class="secondary" href="./web/champion-replay.html">Explore the replays</a>
+      </div>
+      </div>
+      <a class="siege-card" href="./web/champion-replay.html?match=1v4">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="./media/gt-v31c-1v4-poster.png">
+          <img src="./media/gt-v31c-1v4.gif" alt="" width="768" height="590">
+        </picture>
+        <span><strong>GT-V31C vs. four ↗</strong><small>Watch the champion siege</small></span>
+      </a>
+    </div>
+    <div class="preview">
+      <div class="switcher">
+        <div class="choices" aria-label="Replay preview">
+          <button type="button" data-match="ffa" aria-pressed="true">Classic 4-FFA</button>
+          <button type="button" data-match="1v4" aria-pressed="false">1 vs 4</button>
+          <button type="button" data-match="1v8" aria-pressed="false">1 vs 8</button>
+        </div>
+        <button type="button" id="playback" aria-label="Play preview" disabled>Play</button>
+      </div>
+      <canvas id="preview" width="960" height="738" role="img" aria-label="Tank Trouble replay preview. The standings and tank colors identify the competitors."></canvas>
+      <p class="caption"><span id="preview-note">Loading replay…</span><a id="full-replay" href="./web/champion-replay.html?match=ffa">Full replay <span aria-hidden="true">↗</span></a></p>
+    </div>
+  </section>
+  <section class="modes" aria-label="Play by physics mode">
+    <a href="./web/index.html?engine=v1"><h2>V1 Classic</h2><p>Fast turns and shots off the walls.</p></a>
+    <a href="./web/index.html?engine=v2"><h2>V2 Inertia</h2><p>Drift around corners and brake early.</p></a>
+    <a href="./web/index.html?engine=ood&amp;world=OOD_RICOCHET_TURBO"><h2>UniTank</h2><p>27 arenas with hidden physics.</p></a>
+  </section>
+</main>
+<script type="module">
+import { drawReplay } from './web/champion-replay.js';
+import { drawClassicFfa } from './web/classic-ffa.js';
+
+const canvas = document.querySelector('#preview');
+const note = document.querySelector('#preview-note');
+const playback = document.querySelector('#playback');
+const fullReplay = document.querySelector('#full-replay');
+const choices = [...document.querySelectorAll('[data-match]')];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+async function init() {
+  const classic = await fetch('./web/classic-ffa.json');
+  if (!classic.ok) throw new Error('Classic replay unavailable.');
+  const replays = { ffa: await classic.json() };
+  const championship = fetch('./web/champion-replays.json').then(response => {
+    if (!response.ok) throw new Error('Championship replays unavailable.');
+    return response.json();
+  }).then(matches => Object.assign(replays, matches)).catch(() => null);
+
+  let replay;
+  let render;
+  let animation;
+  let playing = !reducedMotion.matches;
+  let clock;
+  let position;
+  let drawnIndex;
+
+  function frame(now) {
+    if (clock === null) clock = now;
+    const elapsed = (now - clock) * replay.fps / 1000;
+    const period = replay.frames.length + replay.fps;
+    const index = (position + elapsed) % period;
+    const nextIndex = Math.min(Math.floor(index), replay.frames.length - 1);
+    if (drawnIndex !== nextIndex) {
+      render(canvas, replay, nextIndex);
+      drawnIndex = nextIndex;
+    }
+    animation = requestAnimationFrame(frame);
+  }
+
+  function syncPlayback() {
+    playback.textContent = playing ? 'Pause' : 'Play';
+    playback.setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
+    cancelAnimationFrame(animation);
+    if (playing) {
+      clock = null;
+      animation = requestAnimationFrame(frame);
+    }
+  }
+
+  function selectMatch(id) {
+    replay = replays[id];
+    render = id === 'ffa' ? drawClassicFfa : drawReplay;
+    position = playing ? 0 : Math.floor(replay.fps * 2);
+    for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.match === id));
+    const descriptions = {
+      ffa: 'White maze · Every tank for itself',
+      '1v4': 'Four pillars · GT-V31C wins',
+      '1v8': 'Open arena · 4 of 8 eliminated',
+    };
+    note.textContent = descriptions[id];
+    fullReplay.href = './web/champion-replay.html?match=' + id;
+    render(canvas, replay, position);
+    drawnIndex = position;
+    syncPlayback();
+  }
+
+  playback.addEventListener('click', () => {
+    if (playing && clock !== null) {
+      const period = replay.frames.length + replay.fps;
+      position = (position + (performance.now() - clock) * replay.fps / 1000) % period;
+    }
+    playing = !playing;
+    syncPlayback();
+  });
+  for (const choice of choices) {
+    choice.addEventListener('click', async () => {
+      const id = choice.dataset.match;
+      if (!replays[id]) await championship;
+      if (replays[id]) selectMatch(id);
+      else note.textContent = 'Championship replay unavailable.';
+    });
+  }
+  playback.disabled = false;
+  selectMatch('ffa');
+}
+
+init().catch(() => { note.textContent = 'Preview unavailable. Open the full replay to try again.'; });
+</script>
+</body>
+</html>

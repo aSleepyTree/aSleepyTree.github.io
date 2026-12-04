@@ -1,0 +1,115 @@
+const colors = { champion: '#7cf8ee', squad: '#ff8268', muted: '#a8bccc', ink: '#07121c' };
+const board = { x: 36, y: 112, width: 888 };
+
+function text(ctx, value, x, y, size, color, align = 'left', weight = 600) {
+  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(value, x, y);
+}
+
+function line(ctx, x, y, endX, endY, color, width) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(endX, endY);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function ring(ctx, x, y, radius, color, width = 2) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function drawTank(ctx, [x, y, angle, alive], slot) {
+  if (!alive) return;
+  const color = slot === 0 ? colors.champion : colors.squad;
+  if (!slot) ring(ctx, x, y, 21, color);
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = '#040a10';
+  ctx.fillRect(-15, -12, 27, 6);
+  ctx.fillRect(-15, 6, 27, 6);
+  ctx.fillStyle = color;
+  ctx.fillRect(-12, -8, 22, 16);
+  ctx.fillRect(0, -2, 22, 4);
+  ctx.strokeStyle = color;
+  ctx.strokeRect(-14, -12, 25, 24);
+  ctx.fillStyle = '#142637';
+  ctx.fillRect(-3, -5, 10, 10);
+  ctx.restore();
+
+  text(ctx, slot ? String(slot) : 'GT', x, Math.max(13, y - 29), 14, color, 'center', 800);
+}
+
+export function drawReplay(canvas, replay, frameIndex) {
+  const ctx = canvas.getContext('2d');
+  const { maze, fps } = replay;
+  const [tanks, bullets] = replay.frames[frameIndex];
+  const remaining = tanks.slice(1).filter(tank => tank[3]).length;
+  const seconds = frameIndex / fps;
+  const end = !tanks[0][3] || remaining === 0;
+  const impact = replay.kills.findLast(([tick]) => tick <= frameIndex);
+  const impactAge = impact ? frameIndex - impact[0] : Infinity;
+
+  ctx.fillStyle = colors.ink;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  text(ctx, replay.champion, 36, 38, 36, colors.champion, 'left', 850);
+  text(ctx, `1 v ${replay.opponents}`, 480, 43, 52, '#f4f8f9', 'center', 900);
+  text(ctx, 'ALL-STAR SQUAD', 924, 38, 30, colors.squad, 'right', 850);
+  text(ctx, 'V1 SEARCH CHAMPION', 36, 76, 18, colors.muted);
+  text(ctx, `${remaining} / ${replay.opponents} STILL IN PLAY`, 924, 76, 18, colors.muted, 'right');
+
+  ctx.save();
+  ctx.translate(board.x, board.y);
+  const scale = board.width / maze.width;
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#0d1d2b';
+  ctx.fillRect(0, 0, maze.width, maze.height);
+  for (let x = 72; x < maze.width; x += 72) line(ctx, x, 0, x, maze.height, '#182d3d', 1);
+  for (let y = 72; y < maze.height; y += 72) line(ctx, 0, y, maze.width, y, '#182d3d', 1);
+  for (const wall of maze.walls) {
+    line(ctx, ...wall, '#254052', 9);
+    line(ctx, ...wall, '#7293a9', maze.wallThickness - 2);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, maze.width, maze.height);
+  ctx.clip();
+  for (const [x, y, vx, vy, championShot] of bullets) {
+    const color = championShot ? colors.champion : colors.squad;
+    line(ctx, x, y, x - 0.06 * vx, y - 0.06 * vy, color, 2);
+    ring(ctx, x, y, 3, color, 3);
+  }
+
+  for (const [tick, slot, x, y] of replay.kills) {
+    const age = frameIndex - tick;
+    if (age < 0 || age >= 42) continue;
+    const color = slot ? colors.squad : colors.champion;
+    ctx.globalAlpha = 1 - age / 42;
+    ring(ctx, x, y, 17 + age * 0.65, color, 3);
+    line(ctx, x - 7, y - 7, x + 7, y + 7, color, 3);
+    line(ctx, x - 7, y + 7, x + 7, y - 7, color, 3);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
+  tanks.forEach((tank, slot) => drawTank(ctx, tank, slot));
+  ctx.restore();
+
+  const status = end
+    ? (replay.won ? 'CHAMPION WINS' : 'SQUAD WINS')
+    : impactAge < 42 ? `SQUAD TANK ${impact[1]} DOWN` : 'CHAMPION VS. SQUAD';
+  const resultColor = end && replay.won ? colors.champion : end || impactAge < 42 ? colors.squad : colors.muted;
+  text(ctx, status, 36, 708, 21, resultColor, 'left', 800);
+  text(ctx, `${seconds.toFixed(1)} s`, 480, 708, 21, colors.muted, 'center');
+  text(ctx, `${replay.opponents - remaining} / ${replay.opponents} ELIMINATED`, 924, 708, 21, '#f4f8f9', 'right', 800);
+}
