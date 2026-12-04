@@ -1,0 +1,437 @@
+{
+  "champions": [
+    {
+      "id": "v1_fast",
+      "author": "ASleepyTree",
+      "name": "SOTAAAAA",
+      "name_zh": "SOTAAAAA",
+      "alias": "sotaaaaa",
+      "engine": "v1",
+      "tier": "champion_fast",
+      "elo": 2027.6,
+      "solo_ms": 4.79,
+      "file": "bots/champions/bot_v1_fast.js"
+    },
+    {
+      "id": "v1_clean",
+      "archived": true,
+      "author": "ASleepyTree",
+      "name": "GT-V31C",
+      "name_zh": "GT-V31C",
+      "engine": "v1",
+      "tier": "champion_0diff",
+      "solo_ms": 8.79,
+      "file": "bots/champions/bot_v1_clean.js"
+    },
+    {
+      "id": "v2_fast",
+      "author": "ASleepyTree",
+      "name": "SOTAAAAA · Inertia",
+      "name_zh": "SOTAAAAA · 惯性",
+      "alias": "sotaaaaa-inertia",
+      "engine": "v2",
+      "tier": "champion_0diff",
+      "elo": 1897.4,
+      "solo_ms": 2.65,
+      "file": "bots/champions/bot_v2_fast.js"
+    },
+    {
+      "id": "ood_fast",
+      "archived": true,
+      "author": "ASleepyTree",
+      "name": "SysID-V4.6 U3 · Fast",
+      "name_zh": "SysID-V4.6 U3 · 快速版",
+      "engine": "ood",
+      "tier": "champion_fast",
+      "solo_ms": 1.19,
+      "file": "bots/champions/bot_ood_fast.js"
+    },
+    {
+      "id": "ood_clean",
+      "author": "ASleepyTree",
+      "name": "SOTAAAAA · UniTank",
+      "name_zh": "SOTAAAAA · 泛化",
+      "alias": "sotaaaaa-unitank",
+      "engine": "ood",
+      "tier": "champion_0diff",
+      "elo": 1604.8,
+      "solo_ms": 1.5,
+      "file": "bots/champions/bot_ood_clean.js"
+    }
+  ],
+  "llm_v1": [
+    {
+      "id": "llm_v1_t1_a",
+      "name": "GPT-6.2 Sol · Classic",
+      "name_zh": "GPT-6.2 Sol · 经典",
+      "author": "GPT-6.2 Sol",
+      "author_zh": "GPT-6.2 Sol",
+      "alias": "classic-advanced-1",
+      "tier": "tier1",
+      "v1_elo": 1670,
+      "file": "bots/llm_v1/llm_v1_t1_a.js"
+    },
+    {
+      "id": "llm_v1_t1_b",
+      "name": "GPT-6.2 Astra · Classic",
+      "name_zh": "GPT-6.2 Astra · 经典",
+      "author": "GPT-6.2 Astra",
+      "author_zh": "GPT-6.2 Astra",
+      "alias": "classic-advanced-2",
+      "tier": "tier1",
+      "v1_elo": 1633.9,
+      "file": "bots/llm_v1/llm_v1_t1_b.js"
+    },
+    {
+      "id": "llm_v1_t1_c",
+      "name": "Gemini 4 Carbon · Classic",
+      "name_zh": "Gemini 4 Carbon · 经典",
+      "author": "Gemini 4 Carbon",
+      "author_zh": "Gemini 4 Carbon",
+      "alias": "classic-advanced-3",
+      "tier": "tier1",
+      "v1_elo": 1583.6,
+      "file": "bots/llm_v1/llm_v1_t1_c.js"
+    },
+    {
+      "id": "llm_v1_t1_d",
+      "name": "Gemini 4 Hydrogen · Classic entry",
+      "name_zh": "Gemini 4 Hydrogen · 经典参赛",
+      "author": "Gemini 4 Hydrogen",
+      "author_zh": "Gemini 4 Hydrogen",
+      "alias": "classic-advanced-4",
+      "tier": "tier1",
+      "v1_elo": 1566.9,
+      "file": "bots/llm_v1/llm_v1_t1_d.js"
+    },
+    {
+      "id": "llm_v1_t1_e",
+      "name": "Claude Opus 5.5 · Classic",
+      "name_zh": "Claude Opus 5.5 · 经典",
+      "author": "Claude Opus 5.5",
+      "author_zh": "Claude Opus 5.5",
+      "alias": "classic-advanced-5",
+      "tier": "tier1",
+      "v1_elo": 1616.5,
+      "file": "bots/llm_v1/llm_v1_t1_e.js"
+    },
+    {
+      "id": "llm_v1_t1_f",
+      "name": "Gemini 4 Argon · Classic",
+      "name_zh": "Gemini 4 Argon · 经典",
+      "author": "Gemini 4 Argon",
+      "author_zh": "Gemini 4 Argon",
+      "alias": "classic-advanced-6",
+      "tier": "tier1",
+      "v1_elo": 1640.8,
+      "file": "bots/llm_v1/llm_v1_t1_f.js"
+    },
+    {
+      "id": "llm_v1_t1_g",
+      "name": "Claude Sonnet 5.5 · Classic",
+      "name_zh": "Claude Sonnet 5.5 · 经典",
+      "author": "Claude Sonnet 5.5",
+      "author_zh": "Claude Sonnet 5.5",
+      "alias": "classic-advanced-7",
+      "tier": "tier1",
+      "v1_elo": 1599.3,
+      "file": "bots/llm_v1/llm_v1_t1_g.js"
+    },
+    {
+      "id": "llm_v1_t2_a",
+      "name": "DeepSeek V4.1 Flash · Classic · Reasoning",
+      "name_zh": "DeepSeek V4.1 Flash · 经典 · 推理版",
+      "author": "DeepSeek V4.1 Flash",
+      "author_zh": "DeepSeek V4.1 Flash",
+      "alias": "classic-intermediate-1",
+      "tier": "tier2",
+      "v1_elo": 1421.1,
+      "file": "bots/llm_v1/llm_v1_t2_a.js"
+    },
+    {
+      "id": "llm_v1_t2_b",
+      "name": "Gemini 3.8 Flash · Classic",
+      "name_zh": "Gemini 3.8 Flash · 经典",
+      "author": "Gemini 3.8 Flash",
+      "author_zh": "Gemini 3.8 Flash",
+      "alias": "classic-intermediate-2",
+      "tier": "tier2",
+      "v1_elo": 1540,
+      "file": "bots/llm_v1/llm_v1_t2_b.js"
+    },
+    {
+      "id": "llm_v1_t2_c",
+      "name": "Doubao Seed 2.1 Lite · Classic",
+      "name_zh": "豆包 Seed 2.1 Lite · 经典",
+      "author": "Doubao Seed 2.1 Lite",
+      "author_zh": "豆包 Seed 2.1 Lite",
+      "alias": "classic-intermediate-3",
+      "tier": "tier2",
+      "v1_elo": 1445.8,
+      "file": "bots/llm_v1/llm_v1_t2_c.js"
+    },
+    {
+      "id": "llm_v1_t2_d",
+      "name": "Qwen 3.8 Max · Classic",
+      "name_zh": "通义千问 3.8 Max · 经典",
+      "author": "Qwen 3.8 Max",
+      "author_zh": "通义千问 3.8 Max",
+      "alias": "classic-intermediate-4",
+      "tier": "tier2",
+      "v1_elo": 1381,
+      "file": "bots/llm_v1/llm_v1_t2_d.js"
+    },
+    {
+      "id": "llm_v1_t2_e",
+      "name": "Kimi K2.6 · Classic",
+      "name_zh": "Kimi K2.6 · 经典",
+      "author": "Kimi K2.6",
+      "author_zh": "Kimi K2.6",
+      "alias": "classic-intermediate-5",
+      "tier": "tier2",
+      "v1_elo": 1406.6,
+      "file": "bots/llm_v1/llm_v1_t2_e.js"
+    },
+    {
+      "id": "llm_v1_t2_f",
+      "name": "GLM 5.3 · Classic",
+      "name_zh": "智谱 GLM 5.3 · 经典",
+      "author": "GLM 5.3",
+      "author_zh": "智谱 GLM 5.3",
+      "alias": "classic-intermediate-6",
+      "tier": "tier2",
+      "v1_elo": 1370.1,
+      "file": "bots/llm_v1/llm_v1_t2_f.js"
+    },
+    {
+      "id": "llm_v1_t2_g",
+      "name": "Doubao Seed 2.1 Pro · Classic",
+      "name_zh": "豆包 Seed 2.1 Pro · 经典",
+      "author": "Doubao Seed 2.1 Pro",
+      "author_zh": "豆包 Seed 2.1 Pro",
+      "alias": "classic-intermediate-7",
+      "tier": "tier2",
+      "v1_elo": 1347.6,
+      "file": "bots/llm_v1/llm_v1_t2_g.js"
+    },
+    {
+      "id": "llm_v1_t3_a",
+      "name": "DeepSeek V4.1 Flash · Classic · Direct",
+      "name_zh": "DeepSeek V4.1 Flash · 经典 · 直出版",
+      "author": "DeepSeek V4.1 Flash",
+      "author_zh": "DeepSeek V4.1 Flash",
+      "alias": "classic-starter-1",
+      "tier": "tier3",
+      "v1_elo": 1265.8,
+      "file": "bots/llm_v1/llm_v1_t3_a.js"
+    },
+    {
+      "id": "llm_v1_t3_b",
+      "name": "GPT-6 Luna · Classic",
+      "name_zh": "GPT-6 Luna · 经典",
+      "author": "GPT-6 Luna",
+      "author_zh": "GPT-6 Luna",
+      "alias": "classic-starter-2",
+      "tier": "tier3",
+      "v1_elo": 1077.7,
+      "file": "bots/llm_v1/llm_v1_t3_b.js"
+    },
+    {
+      "id": "llm_v1_t3_c",
+      "name": "Doubao Seed 2.0 Lite · Classic",
+      "name_zh": "豆包 Seed 2.0 Lite · 经典",
+      "author": "Doubao Seed 2.0 Lite",
+      "author_zh": "豆包 Seed 2.0 Lite",
+      "alias": "classic-starter-3",
+      "tier": "tier3",
+      "v1_elo": 1032.5,
+      "file": "bots/llm_v1/llm_v1_t3_c.js"
+    }
+  ],
+  "llm_v2": [
+    {
+      "id": "llm_v2_t1_a",
+      "name": "Inertia Forecast",
+      "name_zh": "惯性预判",
+      "author": "GPT-6.2 Astra",
+      "author_zh": "GPT-6.2 Astra",
+      "alias": "inertia-advanced-1",
+      "tier": "tier1",
+      "v2_elo": 1641.6,
+      "file": "bots/llm_v2/llm_v2_t1_a.js"
+    },
+    {
+      "id": "llm_v2_t1_b",
+      "name": "V2 Apex Predator",
+      "name_zh": "V2 顶级猎手",
+      "author": "Gemini 4 Argon",
+      "author_zh": "Gemini 4 Argon",
+      "alias": "inertia-advanced-2",
+      "tier": "tier1",
+      "v2_elo": 1661.6,
+      "file": "bots/llm_v2/llm_v2_t1_b.js"
+    },
+    {
+      "id": "llm_v2_t1_c",
+      "name": "V2 Vector",
+      "name_zh": "V2 向量",
+      "author": "GPT-6.2 Sol",
+      "author_zh": "GPT-6.2 Sol",
+      "alias": "inertia-advanced-3",
+      "tier": "tier1",
+      "v2_elo": 1594.9,
+      "file": "bots/llm_v2/llm_v2_t1_c.js"
+    },
+    {
+      "id": "llm_v2_t1_d",
+      "name": "Claude Opus 5.5 · Inertia",
+      "name_zh": "Claude Opus 5.5 · 惯性",
+      "author": "Claude Opus 5.5",
+      "author_zh": "Claude Opus 5.5",
+      "alias": "inertia-advanced-4",
+      "tier": "tier1",
+      "v2_elo": 1710.6,
+      "file": "bots/llm_v2/llm_v2_t1_d.js"
+    },
+    {
+      "id": "llm_v2_t1_e",
+      "name": "Gemini 4 Carbon · Inertia",
+      "name_zh": "Gemini 4 Carbon · 惯性",
+      "author": "Gemini 4 Carbon",
+      "author_zh": "Gemini 4 Carbon",
+      "alias": "inertia-advanced-5",
+      "tier": "tier1",
+      "v2_elo": 1518.2,
+      "file": "bots/llm_v2/llm_v2_t1_e.js"
+    },
+    {
+      "id": "llm_v2_t1_f",
+      "name": "Claude Sonnet 5.5 · Inertia",
+      "name_zh": "Claude Sonnet 5.5 · 惯性",
+      "author": "Claude Sonnet 5.5",
+      "author_zh": "Claude Sonnet 5.5",
+      "alias": "inertia-advanced-6",
+      "tier": "tier1",
+      "v2_elo": 1450.8,
+      "file": "bots/llm_v2/llm_v2_t1_f.js"
+    },
+    {
+      "id": "llm_v2_t2_a",
+      "name": "DeepSeek V4.1 Flash · Arena",
+      "name_zh": "DeepSeek V4.1 Flash · 竞技场",
+      "author": "DeepSeek V4.1 Flash",
+      "author_zh": "DeepSeek V4.1 Flash",
+      "alias": "inertia-intermediate-1",
+      "tier": "tier2",
+      "v2_elo": 1434.8,
+      "file": "bots/llm_v2/llm_v2_t2_a.js"
+    },
+    {
+      "id": "llm_v2_t2_b",
+      "name": "Doubao Seed 2.1 Lite · Inertia",
+      "name_zh": "豆包 Seed 2.1 Lite · 惯性",
+      "author": "Doubao Seed 2.1 Lite",
+      "author_zh": "豆包 Seed 2.1 Lite",
+      "alias": "inertia-intermediate-2",
+      "tier": "tier2",
+      "v2_elo": 1468.7,
+      "file": "bots/llm_v2/llm_v2_t2_b.js"
+    },
+    {
+      "id": "llm_v2_t2_c",
+      "name": "ApexInertia",
+      "name_zh": "惯性巅峰",
+      "author": "Gemini 3.8 Flash",
+      "author_zh": "Gemini 3.8 Flash",
+      "alias": "inertia-intermediate-3",
+      "tier": "tier2",
+      "v2_elo": 1304.7,
+      "file": "bots/llm_v2/llm_v2_t2_c.js"
+    },
+    {
+      "id": "llm_v2_t2_d",
+      "name": "DeepSeek V4.1 Flash · Inertia",
+      "name_zh": "DeepSeek V4.1 Flash · 惯性",
+      "author": "DeepSeek V4.1 Flash",
+      "author_zh": "DeepSeek V4.1 Flash",
+      "alias": "inertia-intermediate-4",
+      "tier": "tier2",
+      "v2_elo": 1119.7,
+      "file": "bots/llm_v2/llm_v2_t2_d.js"
+    },
+    {
+      "id": "llm_v2_t2_e",
+      "name": "GPT-6 Luna · Inertia",
+      "name_zh": "GPT-6 Luna · 惯性",
+      "author": "GPT-6 Luna",
+      "author_zh": "GPT-6 Luna",
+      "alias": "inertia-intermediate-5",
+      "tier": "tier2",
+      "v2_elo": 1338.7,
+      "file": "bots/llm_v2/llm_v2_t2_e.js"
+    }
+  ],
+  "ood_anchors": [
+    {
+      "id": "ut_v43_u3",
+      "archived": true,
+      "author": "ASleepyTree",
+      "name": "SysID-V4.3 U3",
+      "name_zh": "SysID-V4.3 U3",
+      "ood_v1_elo": 1530.5,
+      "file": "bots/ood_anchors/ut_v43_u3.js"
+    },
+    {
+      "id": "ut_v4_u1",
+      "archived": true,
+      "author": "ASleepyTree",
+      "name": "SysID-V4 U1",
+      "name_zh": "SysID-V4 U1",
+      "ood_v1_elo": 1483.5,
+      "file": "bots/ood_anchors/ut_v4_u1.js"
+    }
+  ],
+  "baselines": [
+    {
+      "id": "alphatank_ego",
+      "author": "ASleepyTree",
+      "name": "AlphaTank V6.5",
+      "name_zh": "AlphaTank V6.5",
+      "engine": "v1",
+      "tier": "rl_ceiling",
+      "v1_elo": 1775.9,
+      "solo_ms": 0.5,
+      "file": "bots/baselines/alphatank_ego.js"
+    },
+    {
+      "id": "pro_tactician",
+      "name": "Gemini 4 Hydrogen · Ricochet and evasion",
+      "name_zh": "Gemini 4 Hydrogen · 反弹与避弹",
+      "author": "Gemini 4 Hydrogen",
+      "author_zh": "Gemini 4 Hydrogen",
+      "engine": "v1",
+      "tier": "rule_base",
+      "v1_elo": 1732.8,
+      "solo_ms": 0.2,
+      "file": "bots/baselines/pro_tactician.js"
+    }
+  ],
+  "ood_research": [
+    {
+      "id": "ut_v46_u1",
+      "archived": true,
+      "name": "SysID-V4.6 U1",
+      "author": "ASleepyTree",
+      "ood_v1_elo": 1575.3,
+      "file": "bots/ood_archive/ut_v46_u1.js"
+    },
+    {
+      "id": "ut_v45_u1",
+      "archived": true,
+      "name": "SysID-V4.5 U1",
+      "author": "ASleepyTree",
+      "ood_v1_elo": 1567,
+      "file": "bots/ood_archive/ut_v45_u1.js"
+    }
+  ]
+}

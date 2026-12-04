@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title data-en="Tank Arena · Live Match">实时对战 · Tank 竞技场</title>
+<style>
+  :root { color-scheme: dark; --bg: #081119; --panel: #0b1822; --line: #273b49; --mint: #8df2de; --text: #edf6fa; --dim: #afc1cd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--mint); }
+  :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .wrap { width: min(100% - 56px, 1280px); margin-inline: auto; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 16px; min-height: 68px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 750; }
+  .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--mint); color: var(--mint); font: 700 15px ui-monospace, monospace; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; color: var(--dim); }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  main { padding-block: clamp(20px, 4vw, 52px); }
+  h1 { margin: 0 0 18px; font-size: clamp(25px, 4vw, 42px); letter-spacing: -.025em; }
+  .match-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  .stage, .settings { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 12px 16px; font-weight: 700; }
+  .badge { white-space: nowrap; }
+  .b-red { color: #ffab9a; }
+  .b-green { color: #93edb1; }
+  .b-blue { color: #9ac5ff; }
+  .b-purple { color: #dabcff; }
+  .b-info { color: var(--dim); font-size: 14px; }
+  .canvas-wrap { display: flex; justify-content: center; background: #fff; }
+  canvas { display: block; width: 100%; height: auto; }
+  .mouse-drive { cursor: crosshair; }
+  #arena:focus-visible { outline-offset: -4px; outline-color: #2563eb; }
+  .hint { display: grid; gap: 4px; margin: 0; font-size: 13px; color: var(--dim); }
+  .settings { display: grid; gap: 12px; padding: 16px; }
+  .settings h2 { margin: 0; font-size: 16px; }
+  label, .field { display: grid; gap: 5px; min-width: 0; }
+  label span, .field > span { color: var(--dim); font-size: 13px; font-weight: 650; }
+  select, input, button { min-width: 0; min-height: 44px; background: #142733; border: 1px solid #416074; border-radius: 5px; padding: 8px 11px; color: var(--text); font: inherit; }
+  select, input { width: 100%; }
+  button { cursor: pointer; font-weight: 700; }
+  button:hover { border-color: var(--mint); }
+  .primary { color: #081119; background: var(--mint); border-color: var(--mint); }
+  .bench-fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shared-roster { display: grid; gap: 8px; }
+  .shared-roster button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .choose-opponent { width: 100%; display: flex; gap: 10px; justify-content: space-between; align-items: center; text-align: left; }
+  #greenChoiceText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { margin: 0; color: var(--dim); font-size: 13px; }
+  dialog { width: min(92vw, 590px); max-height: 85dvh; padding: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  dialog::backdrop { background: rgb(4 12 18 / 76%); }
+  .picker-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .picker-header h2 { margin: 0; font-size: 20px; }
+  .opponent-list { display: grid; gap: 6px; max-height: 54dvh; overflow-y: auto; padding: 4px; margin-top: 8px; }
+  .opponent-list button { text-align: left; overflow-wrap: anywhere; }
+  .opponent-list [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
+  .control-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .key-bindings { margin-top: 10px; }
+  .key-bindings > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 5px 0; }
+  .key-bindings button { min-width: min(150px, 50%); }
+  .control-status { min-height: 1.5em; margin: 8px 0; color: var(--mint); }
+  [hidden] { display: none !important; }
+  .touch-controls { display: none; }
+  @media (any-pointer: coarse) {
+    .touch-controls:not([hidden]) { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin: 10px 12px 0; }
+    .touch-controls button { flex: 1 1 43px; max-width: 100px; min-height: 44px; touch-action: none; user-select: none; }
+    .touch-controls button[data-pressed="true"] { background: #245581; }
+    .touch-controls button[data-drive="shoot"] { background: #a0261d; }
+    .touch-controls button[data-drive="shoot"][data-pressed="true"] { background: #761d17; }
+  }
+  @media (max-width: 790px) {
+    .wrap { width: calc(100% - 28px); }
+    header .wrap { gap: 0 12px; padding-block: 6px; }
+    nav { gap: 0 13px; font-size: 13px; }
+    .match-layout { grid-template-columns: 1fr; gap: 14px; }
+    h1 { margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">⊕</span><span data-en="Tank Arena">Tank 竞技场</span></a>
+    <nav aria-label="主导航" data-en-aria-label="Main navigation">
+      <a id="replay-link" href="./champion-replay.html" data-en="Replays">回放</a>
+      <a href="https://github.com/aSleepyTree/tank-arena#readme" data-en-href="https://github.com/aSleepyTree/tank-arena/blob/main/README_EN.md" data-en="Back to GitHub">返回 GitHub</a>
+      <a href="?lang=en" data-language-switch>English</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1 data-en="Tank Arena · Live Match">Tank 竞技场 · 实时对战</h1>
+  <div class="match-layout">
+    <section class="stage" aria-label="对战画面" data-en-aria-label="Live match">
+      <div class="hud">
+        <span class="badge b-red" id="hudRed" data-en="Red · 0">红方 · 0</span>
+        <span class="badge b-info" id="hudInfo" data-en="Ready">就绪</span>
+        <span class="badge b-green" id="hudGreen" data-en="Green · 0">绿方 · 0</span>
+        <span class="badge b-blue" id="hudBlue" hidden></span>
+        <span class="badge b-purple" id="hudPurple" hidden></span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="arena" width="648" height="432" tabindex="0" aria-label="对战画布" data-en-aria-label="Live arena"></canvas>
+      </div>
+    <div id="touch-controls" class="touch-controls" role="group" aria-label="坦克触控" data-en-aria-label="Tank touch controls" hidden>
+      <button type="button" data-drive="left" aria-label="左转" data-en-aria-label="Turn left">←</button>
+      <button type="button" data-drive="forward" aria-label="前进" data-en-aria-label="Drive forward">↑</button>
+      <button type="button" data-drive="backward" aria-label="后退" data-en-aria-label="Reverse">↓</button>
+      <button type="button" data-drive="right" aria-label="右转" data-en-aria-label="Turn right">→</button>
+      <button type="button" data-drive="shoot" data-en="Fire">开火</button>
+    </div>
+    </section>
+    <aside class="settings" aria-labelledby="match-settings-title">
+      <h2 id="match-settings-title" data-en="Match settings">对局设置</h2>
+      <label><span data-en="Play mode">对战方式</span>
+        <select id="playMode">
+          <option value="match" data-en="Choose opponents">自选对手</option>
+          <option value="2" data-en="2 players · same screen">两人同屏</option>
+          <option value="3" data-en="3 players · Classic">三人同屏 · 经典</option>
+          <option value="4" data-en="4 players · Classic">四人同屏 · 经典</option>
+        </select>
+      </label>
+      <div class="shared-roster" id="shared-roster" hidden></div>
+      <div class="field" id="greenField">
+        <span id="green-label" data-en="Green opponent">绿方对手</span>
+        <button id="choose-green" class="choose-opponent" type="button" aria-labelledby="green-label green-choice-text" aria-haspopup="dialog">
+          <span id="green-choice-text"></span><span aria-hidden="true">⌄</span>
+        </button>
+        <p id="green-count" class="count"></p>
+        <select id="greenSel" hidden></select>
+      </div>
+      <label id="redField"><span data-en="Red tank">红方</span><select id="redSel"></select></label>
+      <label id="engineField"><span data-en="Engine">引擎</span>
+        <select id="engineSel">
+          <option value="v1" data-en="V1 Classic">V1 经典</option>
+          <option value="v2" data-en="V2 Inertia">V2 惯性</option>
+          <option value="ood" data-en="UniTank">UniTank 泛化</option>
+        </select>
+      </label>
+      <label id="worldWrap" style="display:none"><span data-en="Blind-physics world">盲测世界</span><select id="worldSel"></select></label>
+      <p class="hint" id="wall-rule" hidden></p>
+      <div class="bench-fields">
+        <label><span data-en="Map seed">地图种子</span><input id="seedInp" type="number" value="100001"></label>
+        <label><span data-en="Speed">速度</span><select id="speedSel"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      </div>
+      <button id="open-controls" type="button" aria-haspopup="dialog" data-en="Controls and key bindings" hidden>操作与键位</button>
+      <div class="hint" id="control-hint" hidden></div>
+      <button id="btnStart" type="button" class="primary" data-en="Restart match">重开对局</button>
+      <div class="actions">
+        <button id="btnPause" type="button" data-en="Pause">暂停</button>
+        <button id="btnNext" type="button" data-en="Next map">下一张图</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="opponent-picker" aria-labelledby="opponent-picker-title">
+  <div class="picker-header">
+    <h2 id="opponent-picker-title" data-en="Choose the green opponent">选择绿方对手</h2>
+    <button id="close-picker" type="button" data-en="Close">关闭</button>
+  </div>
+  <label><span data-en="Search by name or run ID">按名称或运行 ID 搜索</span>
+    <input id="opponent-filter" type="search" autocomplete="off">
+  </label>
+  <p id="opponent-result-count" class="count"></p>
+  <div id="opponent-list" class="opponent-list"></div>
+</dialog>
+
+<dialog id="control-dialog" aria-labelledby="control-title">
+  <div class="picker-header">
+    <h2 id="control-title" data-en="Controls and key bindings">操作与键位</h2>
+    <button id="close-controls" type="button" data-en="Done">完成</button>
+  </div>
+  <div class="control-fields">
+    <label><span data-en="Player">玩家</span><select id="control-side"></select></label>
+    <label><span data-en="Input">操作方式</span>
+      <select id="control-method"><option value="keyboard" data-en="Keyboard">键盘</option><option value="mouse" data-en="Mouse">鼠标</option></select>
+    </label>
+  </div>
+  <div id="key-bindings" class="key-bindings"></div>
+  <p id="binding-status" class="control-status" role="status"></p>
+  <button id="reset-controls" type="button" data-en="Restore all defaults">恢复全部默认键位</button>
+</dialog>
+
+<script type="module">
+import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js?v=3';
+import { TankTroubleFFAGame, FFA_SLOTS } from '../engines/v1/game_ffa.js?v=4';
+import { setupPlayerControls } from '../web/player-controls.js?v=1';
+import { TankTroubleV2Game, BOT_HELPERS_V2 } from '../engines/v2/game_v2.js?v=2';
+import { UniTankGame, UNITANK_HELPERS } from '../engines/ood/unitank_game.js?v=2';
+import { PRESETS } from '../engines/ood/spec.js';
+import { localizePage, localText } from '../web/locale.js?v=3';
+
+if (!location.pathname.endsWith('/web/index.html')) {
+  document.getElementById('replay-link').href = './web/champion-replay.html';
+}
+localizePage();
+
+const OOD_PRESET_NAMES = [
+  'OOD_ICE_FAST', 'OOD_HEAVY_BOUNCE', 'OOD_RICOCHET_TURBO',
+  'OOD_RECOIL_POWERUPS', 'OOD_LETHAL_WALL', 'OOD_BOUNCE_WALL', 'OOD_XLAND_ZONES',
+];
+
+const manifest = await (await fetch('../bots_manifest.json?v=10')).json();
+const mockWorlds = await (await fetch('../engines/ood/mock_ood_worlds.json')).json();
+const allWorlds = {};
+for (const w of OOD_PRESET_NAMES) allWorlds[w] = PRESETS[w];
+for (const grp of ['MOCK_OOD_V1', 'MOCK_OOD_V2', 'MOCK_OOD_V3']) {
+  for (const [k, v] of Object.entries(mockWorlds[grp] || {})) allWorlds[k] = v;
+}
+
+function botLabel(bot, rating) {
+  const name = localText(bot.name_zh ?? bot.name ?? bot.id, bot.name ?? bot.id);
+  const author = localText(bot.author_zh ?? bot.author, bot.author);
+  const credit = !author || name.includes(author) ? name : `${name} · ${author}`;
+  return `${credit}${rating == null ? '' : ` (${rating} Elo)`}`;
+}
+
+const allBots = [
+  ...manifest.champions.map(b => ({ ...b, label: botLabel(b, b.elo) })),
+  ...(manifest.baselines || []).map(b => ({ ...b, label: botLabel(b, b.v1_elo) })),
+  ...manifest.llm_v1.map(b => ({ ...b, engine: 'v1', label: botLabel(b, b.v1_elo) })),
+  ...manifest.llm_v2.map(b => ({ ...b, engine: 'v2', label: botLabel(b, b.v2_elo) })),
+  ...[...manifest.ood_anchors, ...(manifest.ood_research || [])].map(b => ({ ...b, engine: 'ood', label: botLabel(b, b.ood_v1_elo) })),
+  { id: 'example_my_bot', engine: 'all', file: 'bots/example_my_bot.js', label: localText('示例策略', 'Example bot') },
+  { id: '__human__', engine: 'all', file: null, label: localText('玩家', 'Human player') },
+];
+const botById = Object.fromEntries(allBots.map((b) => [b.id, b]));
+const botByAlias = Object.fromEntries(allBots.filter(b => b.alias).map(b => [b.alias, b]));
+const modCache = new Map();
+
+async function loadBot(id) {
+  if (modCache.has(id)) return modCache.get(id);
+  const mod = (await import(`../${botById[id].file}?v=1.1.0`)).default;
+  modCache.set(id, mod);
+  return mod;
+}
+
+const engineSel = document.getElementById('engineSel');
+const playMode = document.getElementById('playMode');
+const sharedRoster = document.getElementById('shared-roster');
+const worldWrap = document.getElementById('worldWrap');
+const worldSel = document.getElementById('worldSel');
+const wallRule = document.getElementById('wall-rule');
+const redSel = document.getElementById('redSel');
+const greenSel = document.getElementById('greenSel');
+const chooseGreen = document.getElementById('choose-green');
+const greenChoiceText = document.getElementById('green-choice-text');
+const greenCount = document.getElementById('green-count');
+const picker = document.getElementById('opponent-picker');
+const opponentFilter = document.getElementById('opponent-filter');
+const opponentList = document.getElementById('opponent-list');
+const opponentResultCount = document.getElementById('opponent-result-count');
+const seedInp = document.getElementById('seedInp');
+const speedSel = document.getElementById('speedSel');
+const sides = [
+  { id: 'red', name: localText('红方', 'Red'), fill: '#d93829', dark: '#991b1b', shell: '#b91c1c' },
+  { id: 'green', name: localText('绿方', 'Green'), fill: '#2ca02c', dark: '#166534', shell: '#15803d' },
+  ...FFA_SLOTS.slice(2).map(({ id, color, darkColor }, index) => ({
+    id, name: [localText('蓝方', 'Blue'), localText('紫方', 'Purple')][index],
+    fill: color, dark: darkColor, shell: darkColor,
+  })),
+];
+const sharedAssignments = { v1: {}, v2: {}, ood: {} };
+const sideById = Object.fromEntries(sides.map(side => [side.id, side]));
+const scoreboard = sides.map(side => document.getElementById(`hud${side.id[0].toUpperCase()}${side.id.slice(1)}`));
+const hudInfo = document.getElementById('hudInfo');
+const languageSwitch = document.querySelector('[data-language-switch]');
+const canvas = document.getElementById('arena');
+const ctx = canvas.getContext('2d');
+const controls = setupPlayerControls(canvas);
+
+for (const w of Object.keys(allWorlds)) {
+  const opt = document.createElement('option');
+  opt.value = w; opt.textContent = w;
+  worldSel.appendChild(opt);
+}
+function availableBots(engine) {
+  return allBots.filter(b => !b.archived && (b.engine === engine || b.engine === 'all'));
+}
+
+function setDefaultsForEngine(eng) {
+  const bots = availableBots(eng);
+  for (const select of [redSel, greenSel]) {
+    select.replaceChildren(...bots.map(b => new Option(b.label, b.id)));
+  }
+  if (eng === 'v1') { redSel.value = 'v1_fast'; greenSel.value = 'llm_v1_t1_a'; }
+  else if (eng === 'v2') { redSel.value = 'v2_fast'; greenSel.value = 'llm_v2_t1_a'; }
+  else { redSel.value = 'ood_clean'; greenSel.value = 'example_my_bot'; }
+}
+engineSel.addEventListener('change', () => {
+  const players = [redSel, greenSel].filter(select => select.value === '__human__');
+  setDefaultsForEngine(engineSel.value);
+  for (const select of players) select.value = '__human__';
+  startMatch(true);
+});
+playMode.addEventListener('change', () => startMatch(true));
+redSel.addEventListener('change', () => startMatch(true));
+worldSel.addEventListener('change', () => startMatch(true));
+const q = new URLSearchParams(location.search);
+if (['2', '3', '4'].includes(q.get('players'))) playMode.value = q.get('players');
+if (q.get('engine') && ['v1', 'v2', 'ood'].includes(q.get('engine'))) engineSel.value = q.get('engine');
+setDefaultsForEngine(engineSel.value);
+if (q.get('world') && allWorlds[q.get('world')]) worldSel.value = q.get('world');
+if (playMode.value === 'match') {
+  for (const [side, select] of [['red', redSel], ['green', greenSel]]) {
+    const name = q.get(side);
+    const bot = botByAlias[name] ?? botById[name];
+    if (bot?.archived && bot.engine === engineSel.value) {
+      select.add(new Option(bot.label, bot.id));
+    }
+    if (bot && [...select.options].some(option => option.value === bot.id)) select.value = bot.id;
+  }
+} else {
+  const engine = Number(playMode.value) > 2 ? 'v1' : engineSel.value;
+  const bots = availableBots(engine);
+  for (const { id } of sides) {
+    const name = q.get(id);
+    const bot = botByAlias[name] ?? botById[name];
+    if (bots.includes(bot)) sharedAssignments[engine][id] = bot.id;
+  }
+}
+if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
+
+function syncGreenChoice() {
+  greenChoiceText.textContent = greenSel.selectedOptions[0]?.textContent ?? '';
+  const count = greenSel.options.length;
+  greenCount.textContent = localText(`可选 ${count} 项`, `${count} options available`);
+}
+
+const pickerTitle = document.getElementById('opponent-picker-title');
+let pickerChoices = null;
+
+function renderOpponentChoices() {
+  const query = opponentFilter.value.trim().toLocaleLowerCase();
+  const results = pickerChoices.bots.filter(bot =>
+    `${bot.label} ${bot.id} ${bot.alias ?? ''}`.toLocaleLowerCase().includes(query));
+  opponentResultCount.textContent = results.length
+    ? localText(`找到 ${results.length} 项`, `${results.length} results`)
+    : localText('没有匹配的结果。', 'No matching results.');
+  opponentList.replaceChildren(...results.map(bot => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = bot.label;
+    if (bot.id === pickerChoices.selected) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => {
+      picker.close();
+      if (bot.id !== pickerChoices.selected) {
+        pickerChoices.assign(bot.id);
+        startMatch(true);
+      }
+    });
+    return button;
+  }));
+}
+
+function openPicker(title, bots, selected, assign) {
+  controls.clear();
+  pickerChoices = { bots, selected, assign };
+  pickerTitle.textContent = title;
+  opponentFilter.value = '';
+  renderOpponentChoices();
+  picker.showModal();
+  opponentFilter.focus();
+}
+
+chooseGreen.addEventListener('click', () => {
+  openPicker(localText('选择绿方对手', 'Choose the green opponent'),
+    [...greenSel.options].map(option => botById[option.value]), greenSel.value,
+    id => { greenSel.value = id; });
+});
+
+function showSharedRoster(lineup, engine) {
+  const bots = availableBots(engine);
+  sharedRoster.replaceChildren(...lineup.map(({ id, name, botId }) => {
+    const field = document.createElement('div');
+    const label = document.createElement('span');
+    const button = document.createElement('button');
+    const value = document.createElement('span');
+    const arrow = document.createElement('span');
+    field.className = 'field';
+    label.id = `operator-label-${id}`;
+    label.className = `b-${id}`;
+    label.textContent = name;
+    value.id = `operator-value-${id}`;
+    value.textContent = botById[botId].label;
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '⌄';
+    button.id = `operator-${id}`;
+    button.className = 'choose-opponent';
+    button.type = 'button';
+    button.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => {
+      openPicker(localText(`选择${name}操作者`, `Choose who controls ${name}`),
+        bots, botId, selected => { sharedAssignments[engine][id] = selected; });
+    });
+    button.append(value, arrow);
+    field.append(label, button);
+    return field;
+  }));
+}
+document.getElementById('close-picker').addEventListener('click', () => picker.close());
+opponentFilter.addEventListener('input', renderOpponentChoices);
+
+let game = null, participants = [], helpers = BOT_HELPERS, activeMatch = null;
+let matchRequest = 0;
+let paused = false, scores = {}, roundScored = false;
+let acc = 0, lastTs = 0;
+
+async function startMatch(resetScore = false) {
+  const request = ++matchRequest;
+  const count = Number(playMode.value) || 2;
+  const shared = playMode.value !== 'match';
+  const ffa = count > 2;
+  const engine = ffa ? 'v1' : engineSel.value;
+  const world = engine === 'ood' ? worldSel.value : null;
+  const seed = Number(seedInp.value) || 100001;
+  const lineup = sides.slice(0, count).map((side, i) => ({
+    ...side, botId: shared ? (sharedAssignments[engine][side.id] ?? '__human__') : [redSel.value, greenSel.value][i],
+  }));
+  const humanSides = lineup.filter(side => side.botId === '__human__').map(side => side.id);
+  document.getElementById('redField').hidden = document.getElementById('greenField').hidden = shared;
+  sharedRoster.hidden = !shared;
+  if (shared) showSharedRoster(lineup, engine);
+  document.getElementById('engineField').hidden = ffa;
+  worldWrap.style.display = engine === 'ood' ? 'flex' : 'none';
+  const mode = allWorlds[world]?.bulletWallMode;
+  wallRule.hidden = mode !== 'phase1' && mode !== 'absorb';
+  wallRule.textContent = mode === 'phase1'
+    ? localText('此世界的普通弹可穿过第一堵墙。', 'Projectiles can pass through their first wall in this world.')
+    : localText('此世界的墙会吸收普通弹。', 'Walls absorb projectiles in this world.');
+  const matchUrl = new URL(location.href);
+  const params = matchUrl.searchParams;
+  params.set('engine', engine);
+  params.set('seed', seed);
+  if (world) params.set('world', world);
+  else params.delete('world');
+  if (shared) params.set('players', count);
+  else params.delete('players');
+  for (const { id } of sides) params.delete(id);
+  for (const { id, botId } of lineup) params.set(id, botId);
+  if (shared || new URLSearchParams(location.search).has('players')) history.replaceState(null, '', matchUrl);
+  const switchUrl = new URL(matchUrl);
+  switchUrl.searchParams.set('lang', localText('en', 'zh'));
+  languageSwitch.href = switchUrl.href;
+  syncGreenChoice();
+
+  if (resetScore) scores = {};
+  game = null;
+  controls.setPlayers([]);
+  hudInfo.textContent = localText('正在开启对局…', 'Starting match…');
+  try {
+    const loaded = await Promise.all(lineup.map(async side => ({
+      ...side, bot: side.botId === '__human__' ? null : (await loadBot(side.botId)).create(),
+    })));
+    if (request !== matchRequest) return;
+    participants = loaded;
+    if (ffa) {
+      game = new TankTroubleFFAGame({ seed, slots: count });
+      helpers = BOT_HELPERS;
+    } else if (engine === 'v1') {
+      game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: false });
+      helpers = BOT_HELPERS;
+    } else if (engine === 'v2') {
+      game = new TankTroubleV2Game({ seed, maxRoundTime: 40, recordEvents: false });
+      helpers = BOT_HELPERS_V2;
+    } else {
+      const spec = allWorlds[world] || PRESETS.OOD_ICE_FAST;
+      game = new UniTankGame({ spec, seed, hideConfig: true, maxRoundTime: 30, recordEvents: false });
+      helpers = UNITANK_HELPERS;
+    }
+  } catch (error) {
+    if (request !== matchRequest) return;
+    hudInfo.textContent = localText('无法开始对战，请重试。', 'Could not start the match. Try again.');
+    console.error(error);
+    return;
+  }
+
+  activeMatch = { engine, world, count };
+  controls.setPlayers(humanSides);
+  scoreboard.forEach((badge, i) => { badge.hidden = i >= count; });
+  canvas.width = game.maze.cols * game.maze.cellSize;
+  canvas.height = game.maze.rows * game.maze.cellSize;
+  acc = 0; roundScored = false; paused = false;
+  document.getElementById('btnPause').textContent = localText('暂停', 'Pause');
+  if (humanSides.length) canvas.focus({ preventScroll: true });
+  draw();
+}
+
+function stepOne() {
+  if (!game || game.roundOver) return;
+  const commands = {};
+  for (const { id, bot } of participants) {
+    commands[id] = bot
+      ? bot.decide(game.getBotState(id, { blind: activeMatch.engine === 'ood' }), helpers)
+      : controls.command(id, game.getTank(id));
+  }
+  game.step(commands);
+  if (game.roundOver && !roundScored) {
+    roundScored = true;
+    if (sideById[game.winner]) scores[game.winner] = (scores[game.winner] ?? 0) + 1;
+  }
+}
+
+function draw() {
+  if (!game) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle floor grid
+  const cs = game.maze.cellSize;
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+  for (let x = cs; x < canvas.width; x += cs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+  for (let y = cs; y < canvas.height; y += cs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+  // Use the anonymous colors supplied by UniTank's blind observation.
+  for (const z of (game.zones || [])) {
+    ctx.fillStyle = ['#fde68a', '#a7f3d0', '#bfdbfe', '#ddd6fe'][z.colorId] ?? '#dbeafe';
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Powerups if any
+  for (const p of (game.powerups || [])) {
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Maze walls
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = game.maze.wallThickness;
+  ctx.lineCap = 'round';
+  for (const w of game.maze.walls) {
+    ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+  }
+
+  // Show short-lived laser beams even when the impact resolves within one tick.
+  for (const laser of game.lasers ?? []) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, laser.life / laser.maxLife);
+    ctx.strokeStyle = laser.color ?? '#b45309';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    laser.points.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Bullets
+  for (const b of (game.bullets || [])) {
+    ctx.fillStyle = sideById[b.owner]?.shell ?? '#111827';
+    ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(3.5, b.radius || b.r || 4), 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Tanks
+  for (const t of (game.tanks || [])) {
+    const { fill, dark } = sideById[t.id];
+    if (!t.alive) {
+      ctx.strokeStyle = `${fill}59`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(t.x, t.y, (t.radius || 13) + 6, 0, Math.PI * 2); ctx.stroke();
+      continue;
+    }
+    const r = t.radius || 13;
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.rotate(t.angle);
+    // Body
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-r, -r * 0.85, r * 2, r * 1.7);
+    ctx.strokeRect(-r, -r * 0.85, r * 2, r * 1.7);
+    // Turret + barrel
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, -3.5, r + 6, 7);
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  participants.forEach(({ id, name }, i) => { scoreboard[i].textContent = `${name} · ${scores[id] ?? 0}`; });
+  const seconds = Math.floor(game.tick / 60);
+  const elapsed = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const mode = activeMatch.count > 2 ? 'V1 FFA' : activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
+  const winner = sideById[game.winner]?.name;
+  const winnerLabel = winner ? localText(`${winner}获胜`, `${winner} wins`) : localText('平局', 'Draw');
+  hudInfo.textContent = `${game.roundOver ? winnerLabel : mode} · ${elapsed}`;
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(50, ts - lastTs);
+  lastTs = ts;
+  if (!paused && !picker.open && !controls.configuring && game && !game.roundOver) {
+    const spd = Number(speedSel.value) || 1;
+    acc += dt * spd;
+    const stepMs = 1000 / 60;
+    let guard = 0;
+    while (acc >= stepMs && guard++ < 4 && !game.roundOver) {
+      stepOne();
+      acc -= stepMs;
+    }
+    if (guard > 0) draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('btnStart').onclick = () => startMatch(false);
+document.getElementById('btnPause').onclick = () => {
+  paused = !paused;
+  controls.clear();
+  if (!paused) canvas.focus({ preventScroll: true });
+  document.getElementById('btnPause').textContent = paused ? localText('继续', 'Resume') : localText('暂停', 'Pause');
+};
+document.getElementById('btnNext').onclick = () => {
+  seedInp.value = Number(seedInp.value) + 37;
+  startMatch(false);
+};
+
+await startMatch(true);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
