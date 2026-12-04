@@ -27,8 +27,9 @@
     {
       "id": "v2_fast",
       "author": "ASleepyTree",
-      "name": "V2-GT-V5.8A",
-      "name_zh": "V2-GT-V5.8A",
+      "name": "SOTAAAAA · Inertia",
+      "name_zh": "SOTAAAAA · 惯性",
+      "alias": "sotaaaaa-inertia",
       "engine": "v2",
       "tier": "champion_0diff",
       "elo": 2085.9,
@@ -50,8 +51,9 @@
     {
       "id": "ood_clean",
       "author": "ASleepyTree",
-      "name": "SysID-V4.6 U3",
-      "name_zh": "SysID-V4.6 U3",
+      "name": "SOTAAAAA · UniTank",
+      "name_zh": "SOTAAAAA · 泛化",
+      "alias": "sotaaaaa-unitank",
       "engine": "ood",
       "tier": "champion_0diff",
       "elo": 2269.5,

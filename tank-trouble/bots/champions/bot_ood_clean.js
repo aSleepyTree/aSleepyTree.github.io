@@ -1,2 +1,2 @@
 import bot from './ood/ood_clean.js';
-export default bot;
+export default { ...bot, name: 'SOTAAAAA · UniTank' };

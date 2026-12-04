@@ -7,5 +7,5 @@ import botV2Clean from './bot_v2_clean.js';
 export default {
   ...botV2Clean,
   id: 'v2_fast',
-  name: 'V2-Fast (0-Diff Optimal)',
+  name: 'SOTAAAAA · Inertia',
 };
