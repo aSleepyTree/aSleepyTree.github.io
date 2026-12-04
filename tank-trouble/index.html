@@ -118,8 +118,8 @@
       </div>
       <a class="siege-card" href="./web/champion-replay.html?match=1v4">
         <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png" data-en-srcset="./media/classic-champion-1v4-en.png">
-          <img src="./media/classic-champion-1v4-zh.gif" data-en-src="./media/classic-champion-1v4-en.gif" alt="" width="768" height="590">
+          <source media="(prefers-reduced-motion: reduce)" srcset="./media/classic-champion-1v4-zh.png?v=2" data-en-srcset="./media/classic-champion-1v4-en.png?v=2">
+          <img src="./media/classic-champion-1v4-zh.gif?v=2" data-en-src="./media/classic-champion-1v4-en.gif?v=2" alt="" width="768" height="590">
         </picture>
         <span><strong data-en="Classic champion vs. four ↗">经典冠军一打四 ↗</strong><small data-en="Watch the champion siege">看冠军如何破围</small></span>
       </a>
@@ -144,8 +144,8 @@
   </section>
 </main>
 <script type="module">
-import { drawReplay } from './web/champion-replay.js?v=2';
-import { drawClassicFfa } from './web/classic-ffa.js?v=3';
+import { drawReplay } from './web/champion-replay.js?v=3';
+import { drawClassicFfa } from './web/classic-ffa.js?v=4';
 import { localizePage, localText, localUrl } from './web/locale.js?v=3';
 
 localizePage();
@@ -162,10 +162,10 @@ const choices = [...document.querySelectorAll('[data-match]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 async function init() {
-  const classic = await fetch('./web/classic-ffa.json?v=2');
+  const classic = await fetch('./web/classic-ffa.json?v=3');
   if (!classic.ok) throw new Error('Classic replay unavailable.');
   const replays = { ffa: await classic.json() };
-  const championship = fetch('./web/champion-replays.json').then(response => {
+  const championship = fetch('./web/champion-replays.json?v=2').then(response => {
     if (!response.ok) throw new Error('Championship replays unavailable.');
     return response.json();
   }).then(matches => Object.assign(replays, matches)).catch(() => null);

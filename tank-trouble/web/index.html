@@ -44,6 +44,8 @@
   button:hover { border-color: var(--mint); }
   .primary { color: #081119; background: var(--mint); border-color: var(--mint); }
   .bench-fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shared-roster { display: grid; gap: 8px; }
+  .shared-roster button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .choose-opponent { width: 100%; display: flex; gap: 10px; justify-content: space-between; align-items: center; text-align: left; }
   #greenChoiceText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .count { margin: 0; color: var(--dim); font-size: 13px; }
@@ -120,6 +122,7 @@
           <option value="4" data-en="4 players · Classic">四人同屏 · 经典</option>
         </select>
       </label>
+      <div class="shared-roster" id="shared-roster" hidden></div>
       <div class="field" id="greenField">
         <span id="green-label" data-en="Green opponent">绿方对手</span>
         <button id="choose-green" class="choose-opponent" type="button" aria-labelledby="green-label green-choice-text" aria-haspopup="dialog">
@@ -235,6 +238,7 @@ async function loadBot(id) {
 
 const engineSel = document.getElementById('engineSel');
 const playMode = document.getElementById('playMode');
+const sharedRoster = document.getElementById('shared-roster');
 const worldWrap = document.getElementById('worldWrap');
 const worldSel = document.getElementById('worldSel');
 const redSel = document.getElementById('redSel');
@@ -256,6 +260,7 @@ const sides = [
     fill: color, dark: darkColor, shell: darkColor,
   })),
 ];
+const sharedAssignments = { v1: {}, v2: {}, ood: {} };
 const sideById = Object.fromEntries(sides.map(side => [side.id, side]));
 const scoreboard = sides.map(side => document.getElementById(`hud${side.id[0].toUpperCase()}${side.id.slice(1)}`));
 const hudInfo = document.getElementById('hudInfo');
@@ -269,8 +274,12 @@ for (const w of Object.keys(allWorlds)) {
   opt.value = w; opt.textContent = w;
   worldSel.appendChild(opt);
 }
+function availableBots(engine) {
+  return allBots.filter(b => !b.archived && (b.engine === engine || b.engine === 'all'));
+}
+
 function setDefaultsForEngine(eng) {
-  const bots = allBots.filter(b => !b.archived && (b.engine === eng || b.engine === 'all'));
+  const bots = availableBots(eng);
   for (const select of [redSel, greenSel]) {
     select.replaceChildren(...bots.map(b => new Option(b.label, b.id)));
   }
@@ -285,19 +294,30 @@ engineSel.addEventListener('change', () => {
   startMatch(true);
 });
 playMode.addEventListener('change', () => startMatch(true));
+redSel.addEventListener('change', () => startMatch(true));
 worldSel.addEventListener('change', () => startMatch(true));
 const q = new URLSearchParams(location.search);
 if (['2', '3', '4'].includes(q.get('players'))) playMode.value = q.get('players');
 if (q.get('engine') && ['v1', 'v2', 'ood'].includes(q.get('engine'))) engineSel.value = q.get('engine');
 setDefaultsForEngine(engineSel.value);
 if (q.get('world') && allWorlds[q.get('world')]) worldSel.value = q.get('world');
-for (const [side, select] of [['red', redSel], ['green', greenSel]]) {
-  const name = q.get(side);
-  const bot = botByAlias[name] ?? botById[name];
-  if (bot?.archived && bot.engine === engineSel.value) {
-    select.add(new Option(bot.label, bot.id));
+if (playMode.value === 'match') {
+  for (const [side, select] of [['red', redSel], ['green', greenSel]]) {
+    const name = q.get(side);
+    const bot = botByAlias[name] ?? botById[name];
+    if (bot?.archived && bot.engine === engineSel.value) {
+      select.add(new Option(bot.label, bot.id));
+    }
+    if (bot && [...select.options].some(option => option.value === bot.id)) select.value = bot.id;
   }
-  if (bot && [...select.options].some(option => option.value === bot.id)) select.value = bot.id;
+} else {
+  const engine = Number(playMode.value) > 2 ? 'v1' : engineSel.value;
+  const bots = availableBots(engine);
+  for (const { id } of sides) {
+    const name = q.get(id);
+    const bot = botByAlias[name] ?? botById[name];
+    if (bots.includes(bot)) sharedAssignments[engine][id] = bot.id;
+  }
 }
 if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
 
@@ -307,37 +327,78 @@ function syncGreenChoice() {
   greenCount.textContent = localText(`可选 ${count} 项`, `${count} options available`);
 }
 
+const pickerTitle = document.getElementById('opponent-picker-title');
+let pickerChoices = null;
+
 function renderOpponentChoices() {
   const query = opponentFilter.value.trim().toLocaleLowerCase();
-  const options = [...greenSel.options].filter(option => {
-    const bot = botById[option.value];
-    return `${option.textContent} ${bot?.id ?? ''} ${bot?.alias ?? ''}`.toLocaleLowerCase().includes(query);
-  });
-  opponentResultCount.textContent = options.length
-    ? localText(`找到 ${options.length} 项`, `${options.length} results`)
-    : localText('没有匹配的对手。', 'No opponents match.');
-  opponentList.replaceChildren(...options.map(option => {
+  const results = pickerChoices.bots.filter(bot =>
+    `${bot.label} ${bot.id} ${bot.alias ?? ''}`.toLocaleLowerCase().includes(query));
+  opponentResultCount.textContent = results.length
+    ? localText(`找到 ${results.length} 项`, `${results.length} results`)
+    : localText('没有匹配的结果。', 'No matching results.');
+  opponentList.replaceChildren(...results.map(bot => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = option.textContent;
-    if (option.selected) button.setAttribute('aria-current', 'true');
+    button.textContent = bot.label;
+    if (bot.id === pickerChoices.selected) button.setAttribute('aria-current', 'true');
     button.addEventListener('click', () => {
-      const changed = greenSel.value !== option.value;
-      greenSel.value = option.value;
       picker.close();
-      if (changed) startMatch(true);
+      if (bot.id !== pickerChoices.selected) {
+        pickerChoices.assign(bot.id);
+        startMatch(true);
+      }
     });
     return button;
   }));
 }
 
-chooseGreen.addEventListener('click', () => {
+function openPicker(title, bots, selected, assign) {
   controls.clear();
+  pickerChoices = { bots, selected, assign };
+  pickerTitle.textContent = title;
   opponentFilter.value = '';
   renderOpponentChoices();
   picker.showModal();
   opponentFilter.focus();
+}
+
+chooseGreen.addEventListener('click', () => {
+  openPicker(localText('选择绿方对手', 'Choose the green opponent'),
+    [...greenSel.options].map(option => botById[option.value]), greenSel.value,
+    id => { greenSel.value = id; });
 });
+
+function showSharedRoster(lineup, engine) {
+  const bots = availableBots(engine);
+  sharedRoster.replaceChildren(...lineup.map(({ id, name, botId }) => {
+    const field = document.createElement('div');
+    const label = document.createElement('span');
+    const button = document.createElement('button');
+    const value = document.createElement('span');
+    const arrow = document.createElement('span');
+    field.className = 'field';
+    label.id = `operator-label-${id}`;
+    label.className = `b-${id}`;
+    label.textContent = name;
+    value.id = `operator-value-${id}`;
+    value.textContent = botById[botId].label;
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '⌄';
+    button.id = `operator-${id}`;
+    button.className = 'choose-opponent';
+    button.type = 'button';
+    button.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => {
+      openPicker(localText(`选择${name}操作者`, `Choose who controls ${name}`),
+        bots, botId, selected => { sharedAssignments[engine][id] = selected; });
+    });
+    button.append(value, arrow);
+    field.append(label, button);
+    return field;
+  }));
+}
 document.getElementById('close-picker').addEventListener('click', () => picker.close());
 opponentFilter.addEventListener('input', renderOpponentChoices);
 
@@ -355,21 +416,26 @@ async function startMatch(resetScore = false) {
   const world = engine === 'ood' ? worldSel.value : null;
   const seed = Number(seedInp.value) || 100001;
   const lineup = sides.slice(0, count).map((side, i) => ({
-    ...side, botId: shared ? '__human__' : [redSel.value, greenSel.value][i],
+    ...side, botId: shared ? (sharedAssignments[engine][side.id] ?? '__human__') : [redSel.value, greenSel.value][i],
   }));
   const humanSides = lineup.filter(side => side.botId === '__human__').map(side => side.id);
   document.getElementById('redField').hidden = document.getElementById('greenField').hidden = shared;
+  sharedRoster.hidden = !shared;
+  if (shared) showSharedRoster(lineup, engine);
   document.getElementById('engineField').hidden = ffa;
   worldWrap.style.display = engine === 'ood' ? 'flex' : 'none';
-  const switchUrl = new URL(languageSwitch.href);
-  switchUrl.searchParams.set('engine', engine);
-  if (world) switchUrl.searchParams.set('world', world);
-  else switchUrl.searchParams.delete('world');
-  if (shared) switchUrl.searchParams.set('players', count);
-  else {
-    switchUrl.searchParams.delete('players');
-    for (const { id, botId } of lineup) switchUrl.searchParams.set(id, botId);
-  }
+  const matchUrl = new URL(location.href);
+  const params = matchUrl.searchParams;
+  params.set('engine', engine);
+  if (world) params.set('world', world);
+  else params.delete('world');
+  if (shared) params.set('players', count);
+  else params.delete('players');
+  for (const { id } of sides) params.delete(id);
+  for (const { id, botId } of lineup) params.set(id, botId);
+  if (shared || new URLSearchParams(location.search).has('players')) history.replaceState(null, '', matchUrl);
+  const switchUrl = new URL(matchUrl);
+  switchUrl.searchParams.set('lang', localText('en', 'zh'));
   languageSwitch.href = switchUrl.href;
   syncGreenChoice();
 

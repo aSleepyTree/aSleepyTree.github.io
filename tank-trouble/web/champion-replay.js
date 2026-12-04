@@ -1,14 +1,14 @@
 import { localText } from './locale.js';
 
 const colors = { champion: '#7cf8ee', squad: '#ff8268', muted: '#a8bccc', ink: '#07121c' };
-const board = { x: 36, y: 112, width: 888 };
+const board = { x: 68, y: 97, width: 824 };
 
-function text(ctx, value, x, y, size, color, align = 'left', weight = 600) {
+function text(ctx, value, x, y, size, color, align = 'left', weight = 600, width = 960) {
   ctx.font = `${weight} ${size}px system-ui, sans-serif`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.fillText(value, x, y);
+  ctx.fillText(value, x, y, width);
 }
 
 function line(ctx, x, y, endX, endY, color, width) {
@@ -63,7 +63,9 @@ export function drawReplay(canvas, replay, frameIndex) {
 
   ctx.fillStyle = colors.ink;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  text(ctx, localText('经典冠军', 'CLASSIC CHAMPION'), 36, 38, 34, colors.champion, 'left', 850);
+  const [champion, ...squad] = replay.roster;
+  text(ctx, champion.name, 36, 38, 34, colors.champion, 'left', 850);
+  text(ctx, champion.author, 36, 72, 18, colors.muted);
   text(ctx, localText(`1 打 ${replay.opponents}`, `1 v ${replay.opponents}`), 480, 43, 52, '#f4f8f9', 'center', 900);
   text(ctx, localText('围攻车队', 'ALL-STAR SQUAD'), 924, 38, 30, colors.squad, 'right', 850);
   text(ctx, localText(`剩余 ${remaining} / ${replay.opponents} 辆`, `${remaining} / ${replay.opponents} STILL IN PLAY`), 924, 76, 18, colors.muted, 'right');
@@ -105,6 +107,14 @@ export function drawReplay(canvas, replay, frameIndex) {
   ctx.restore();
   tanks.forEach((tank, slot) => drawTank(ctx, tank, slot));
   ctx.restore();
+
+  for (const [index, bot] of squad.entries()) {
+    const x = 36 + (index % 4) * 228;
+    const y = 640 + Math.floor(index / 4) * 35;
+    text(ctx, String(index + 1), x, y, 17, colors.squad, 'left', 850);
+    text(ctx, bot.name, x + 24, y, 19, '#f4f8f9', 'left', 720, 194);
+    if (bot.author) text(ctx, bot.author, x + 24, y + 18, 15, colors.muted);
+  }
 
   const status = end
     ? (replay.won ? localText('冠军获胜', 'CHAMPION WINS') : localText('围攻方获胜', 'SQUAD WINS'))

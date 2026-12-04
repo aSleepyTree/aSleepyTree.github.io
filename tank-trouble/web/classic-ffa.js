@@ -7,8 +7,7 @@ const outlines = ['#a62216', '#13582a', '#1d4ed8', '#6b21a8'];
 export function drawClassicFfa(canvas, replay, index) {
   const ctx = canvas.getContext('2d');
   const { maze, fps } = replay;
-  const roster = localText(replay.rosterZh ?? replay.roster, replay.roster)
-    .map(name => name.startsWith('GT-V31C') ? localText('经典冠军', 'Classic Champion') : name);
+  const roster = localText(replay.rosterZh ?? replay.roster, replay.roster);
   const [tanks, bullets] = replay.frames[index];
   const remaining = tanks.filter(tank => tank[3]).length;
   const scale = Math.min(896 / maze.width, 554 / maze.height);
@@ -91,10 +90,18 @@ export function drawClassicFfa(canvas, replay, index) {
 
   ctx.font = '700 19px system-ui';
   for (const [slot, name] of roster.entries()) {
-    const x = 32 + slot * 185;
-    ctx.fillStyle = tanks[slot][3] ? colors[slot] : '#64748b';
-    ctx.fillRect(x, 693, 10, 10);
-    ctx.fillText(name, x + 17, 705);
+    const x = 32 + slot * 206;
+    ctx.fillStyle = colors[slot];
+    ctx.fillRect(x, 678, 10, 10);
+    if (!tanks[slot][3]) ctx.fillStyle = '#64748b';
+    ctx.fillText(name, x + 17, 690, 180);
+    if (replay.authors?.[slot]) {
+      ctx.save();
+      ctx.font = '600 16px system-ui';
+      ctx.fillStyle = '#475569';
+      ctx.fillText(replay.authors[slot], x + 17, 712);
+      ctx.restore();
+    }
   }
   ctx.fillStyle = '#475569';
   ctx.textAlign = 'right';
