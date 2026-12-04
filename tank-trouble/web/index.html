@@ -5,84 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title data-en="Tank Arena · Live Match">实时对战 · Tank 竞技场</title>
 <style>
-  :root { --bg: #f6f7f9; --card: #ffffff; --border: #e2e6ed; --text: #1a202c; --muted: #64748b; --red: #d93829; --green: #2ca02c; }
+  :root { color-scheme: dark; --bg: #081119; --panel: #0b1822; --line: #273b49; --mint: #8df2de; --text: #edf6fa; --dim: #afc1cd; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 18px; }
-  h1 { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
-  .panel { width: 100%; max-width: 820px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  label { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-  select, input[type="number"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; background: #fff; color: var(--text); }
-  button { padding: 7px 13px; border: 1px solid var(--border); border-radius: 7px; background: #1e293b; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-  button.sec { background: #fff; color: var(--text); }
-  button:hover { opacity: 0.9; }
-  .hud { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; margin-bottom: 10px; }
-  .badge { padding: 4px 10px; border-radius: 999px; font-weight: 700; }
-  .b-red { background: #fee2e2; color: var(--red); }
-  .b-green { background: #dcfce7; color: var(--green); }
-  .b-info { background: #eef2ff; color: #3730a3; }
-  .canvas-wrap { display: flex; justify-content: center; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-  canvas { max-width: 100%; height: auto; display: block; }
-  #arena:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+  body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--mint); }
+  :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .wrap { width: min(100% - 56px, 1280px); margin-inline: auto; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 16px; min-height: 68px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 750; }
+  .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--mint); color: var(--mint); font: 700 15px ui-monospace, monospace; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; color: var(--dim); }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  main { padding-block: clamp(20px, 4vw, 52px); }
+  h1 { margin: 0 0 18px; font-size: clamp(25px, 4vw, 42px); letter-spacing: -.025em; }
+  .match-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+  .stage, .settings { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 12px 16px; font-weight: 700; }
+  .badge { white-space: nowrap; }
+  .b-red { color: #ffab9a; }
+  .b-green { color: #93edb1; }
+  .b-info { color: var(--dim); font-size: 14px; }
+  .canvas-wrap { display: flex; justify-content: center; background: #fff; }
+  canvas { display: block; width: 100%; height: auto; }
+  #arena:focus-visible { outline-offset: -4px; outline-color: #2563eb; }
+  .hint { margin: 0; padding: 12px 16px; font-size: 13px; color: var(--dim); }
+  .settings { display: grid; gap: 12px; padding: 16px; }
+  .settings h2 { margin: 0; font-size: 16px; }
+  label, .field { display: grid; gap: 5px; min-width: 0; }
+  label span, .field > span { color: var(--dim); font-size: 13px; font-weight: 650; }
+  select, input, button { min-width: 0; min-height: 44px; background: #142733; border: 1px solid #416074; border-radius: 5px; padding: 8px 11px; color: var(--text); font: inherit; }
+  select, input { width: 100%; }
+  button { cursor: pointer; font-weight: 700; }
+  button:hover { border-color: var(--mint); }
+  .primary { color: #081119; background: var(--mint); border-color: var(--mint); }
+  .bench-fields, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .choose-opponent { width: 100%; display: flex; gap: 10px; justify-content: space-between; align-items: center; text-align: left; }
+  #greenChoiceText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { margin: 0; color: var(--dim); font-size: 13px; }
+  dialog { width: min(92vw, 590px); max-height: 85dvh; padding: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  dialog::backdrop { background: rgb(4 12 18 / 76%); }
+  .picker-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .picker-header h2 { margin: 0; font-size: 20px; }
+  .opponent-list { display: grid; gap: 6px; max-height: 54dvh; overflow-y: auto; padding: 4px; margin-top: 8px; }
+  .opponent-list button { text-align: left; overflow-wrap: anywhere; }
+  .opponent-list [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
   .touch-controls { display: none; }
   @media (any-pointer: coarse) {
-    .touch-controls:not([hidden]) { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
-    .touch-controls button { flex: 1 1 48px; max-width: 100px; min-height: 44px; touch-action: none; user-select: none; }
-    .touch-controls button[data-pressed="true"] { background: #2563eb; }
-    .touch-controls button[data-drive="Space"] { background: #b42318; }
-    .touch-controls button[data-drive="Space"][data-pressed="true"] { background: #7a271a; }
+    .touch-controls:not([hidden]) { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin: 10px 12px 0; }
+    .touch-controls button { flex: 1 1 43px; max-width: 100px; min-height: 44px; touch-action: none; user-select: none; }
+    .touch-controls button[data-pressed="true"] { background: #245581; }
+    .touch-controls button[data-drive="Space"] { background: #a0261d; }
+    .touch-controls button[data-drive="Space"][data-pressed="true"] { background: #761d17; }
   }
-  .hint { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
+  @media (max-width: 790px) {
+    .wrap { width: calc(100% - 28px); }
+    header .wrap { gap: 0 12px; padding-block: 6px; }
+    nav { gap: 0 13px; font-size: 13px; }
+    .match-layout { grid-template-columns: 1fr; gap: 14px; }
+    h1 { margin-bottom: 12px; }
+  }
 </style>
 </head>
 <body>
-  <h1 data-en="Tank Arena · Live Match">Tank 竞技场 · 实时对战</h1>
-
-  <div class="panel">
-    <div class="controls">
-      <label><span data-en="Engine">引擎</span>
-        <select id="engineSel">
-          <option value="v1" data-en="V1 Classic (1v1)">V1 经典（单挑）</option>
-          <option value="v2" data-en="V2 Inertia (1v1)">V2 惯性（单挑）</option>
-          <option value="ood" data-en="OOD / UniTank (27 Blind Worlds)">UniTank（27 个盲测世界）</option>
-        </select>
-      </label>
-      <label id="worldWrap" style="display:none"><span data-en="OOD World">盲测世界</span>
-        <select id="worldSel"></select>
-      </label>
-      <label><span data-en="Red Tank">红方</span>
-        <select id="redSel"></select>
-      </label>
-      <label><span data-en="Green Tank">绿方</span>
-        <select id="greenSel"></select>
-      </label>
-      <label><span data-en="Seed">地图种子</span>
-        <input id="seedInp" type="number" value="100001" style="width:92px" />
-      </label>
-      <label><span data-en="Speed">速度</span>
-        <select id="speedSel">
-          <option value="0.5">0.5×</option>
-          <option value="1" selected>1×</option>
-          <option value="2">2×</option>
-        </select>
-      </label>
-      <div style="display:flex;gap:6px;align-self:flex-end">
-        <button id="btnStart" data-en="Start / Restart">开始 / 重开</button>
-        <button id="btnPause" class="sec" data-en="Pause">暂停</button>
-        <button id="btnNext" class="sec" data-en="Next Seed">下一张图</button>
-      </div>
-    </div>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">⊕</span><span data-en="Tank Arena">Tank 竞技场</span></a>
+    <nav aria-label="主导航" data-en-aria-label="Main navigation">
+      <a id="replay-link" href="./champion-replay.html" data-en="Replays">回放</a>
+      <a href="https://github.com/aSleepyTree/tank-trouble-arena#readme" data-en-href="https://github.com/aSleepyTree/tank-trouble-arena/blob/main/README_EN.md" data-en="Back to GitHub">返回 GitHub</a>
+      <a href="?lang=en" data-language-switch>English</a>
+    </nav>
   </div>
-
-  <div class="panel">
-    <div class="hud">
-      <span class="badge b-red" id="hudRed" data-en="RED: 0 | 0.00 ms/t">红方：0</span>
-      <span class="badge b-info" id="hudInfo" data-en="Tick 0 | Ready">就绪</span>
-      <span class="badge b-green" id="hudGreen" data-en="GREEN: 0 | 0.00 ms/t">绿方：0</span>
-    </div>
-    <div class="canvas-wrap">
-      <canvas id="arena" width="648" height="432" tabindex="0" aria-label="对战画布" data-en-aria-label="Live arena"></canvas>
-    </div>
+</header>
+<main class="wrap">
+  <h1 data-en="Tank Arena · Live Match">Tank 竞技场 · 实时对战</h1>
+  <div class="match-layout">
+    <section class="stage" aria-label="对战画面" data-en-aria-label="Live match">
+      <div class="hud">
+        <span class="badge b-red" id="hudRed" data-en="Red · 0">红方 · 0</span>
+        <span class="badge b-info" id="hudInfo" data-en="Ready">就绪</span>
+        <span class="badge b-green" id="hudGreen" data-en="Green · 0">绿方 · 0</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="arena" width="648" height="432" tabindex="0" aria-label="对战画布" data-en-aria-label="Live arena"></canvas>
+      </div>
     <div id="touch-controls" class="touch-controls" role="group" aria-label="坦克触控" data-en-aria-label="Tank touch controls" hidden>
       <button type="button" data-drive="ArrowLeft" aria-label="左转" data-en-aria-label="Turn left">←</button>
       <button type="button" data-drive="ArrowUp" aria-label="前进" data-en-aria-label="Drive forward">↑</button>
@@ -90,9 +98,50 @@
       <button type="button" data-drive="ArrowRight" aria-label="右转" data-en-aria-label="Turn right">→</button>
       <button type="button" data-drive="Space" data-en="Fire">开火</button>
     </div>
-    <div class="hint" data-en="Choose Human on either side. Use WASD and Space on a keyboard, or the on-screen controls on a touchscreen.">把任一方设为玩家。电脑用 WASD 和空格，触屏用画面下方的按键。</div>
-    <div class="hint"><a href="../" data-en="Arena home">竞技场首页</a> · <a id="replay-link" href="./champion-replay.html" data-en="Watch the Classic champion take on 4 or 8 bots">看经典冠军围攻回放</a> · <a href="https://github.com/aSleepyTree/tank-trouble-arena#readme" data-en-href="https://github.com/aSleepyTree/tank-trouble-arena/blob/main/README_EN.md" data-en="Back to GitHub">返回 GitHub</a> · <a href="?lang=en" data-language-switch>English</a></div>
+      <p class="hint" data-en="WASD or arrows to drive. Space to fire. On touchscreens, use the controls below the arena.">WASD 或方向键移动，空格开火。触屏可以用战场下方的按键。</p>
+    </section>
+    <aside class="settings" aria-labelledby="match-settings-title">
+      <h2 id="match-settings-title" data-en="Match settings">对局设置</h2>
+      <div class="field">
+        <span id="green-label" data-en="Green opponent">绿方对手</span>
+        <button id="choose-green" class="choose-opponent" type="button" aria-labelledby="green-label green-choice-text" aria-haspopup="dialog">
+          <span id="green-choice-text"></span><span aria-hidden="true">⌄</span>
+        </button>
+        <p id="green-count" class="count"></p>
+        <select id="greenSel" hidden></select>
+      </div>
+      <label><span data-en="Red tank">红方</span><select id="redSel"></select></label>
+      <label><span data-en="Engine">引擎</span>
+        <select id="engineSel">
+          <option value="v1" data-en="V1 Classic">V1 经典</option>
+          <option value="v2" data-en="V2 Inertia">V2 惯性</option>
+          <option value="ood" data-en="UniTank">UniTank 泛化</option>
+        </select>
+      </label>
+      <label id="worldWrap" style="display:none"><span data-en="Blind-physics world">盲测世界</span><select id="worldSel"></select></label>
+      <div class="bench-fields">
+        <label><span data-en="Map seed">地图种子</span><input id="seedInp" type="number" value="100001"></label>
+        <label><span data-en="Speed">速度</span><select id="speedSel"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      </div>
+      <button id="btnStart" type="button" class="primary" data-en="Restart match">重开对局</button>
+      <div class="actions">
+        <button id="btnPause" type="button" data-en="Pause">暂停</button>
+        <button id="btnNext" type="button" data-en="Next map">下一张图</button>
+      </div>
+    </aside>
   </div>
+</main>
+<dialog id="opponent-picker" aria-labelledby="opponent-picker-title">
+  <div class="picker-header">
+    <h2 id="opponent-picker-title" data-en="Choose the green opponent">选择绿方对手</h2>
+    <button id="close-picker" type="button" data-en="Close">关闭</button>
+  </div>
+  <label><span data-en="Search by name or run ID">按名称或运行 ID 搜索</span>
+    <input id="opponent-filter" type="search" autocomplete="off">
+  </label>
+  <p id="opponent-result-count" class="count"></p>
+  <div id="opponent-list" class="opponent-list"></div>
+</dialog>
 
 <script type="module">
 import { TankTroubleGame, BOT_HELPERS } from '../engines/v1/game.js';
@@ -208,6 +257,13 @@ const worldWrap = document.getElementById('worldWrap');
 const worldSel = document.getElementById('worldSel');
 const redSel = document.getElementById('redSel');
 const greenSel = document.getElementById('greenSel');
+const chooseGreen = document.getElementById('choose-green');
+const greenChoiceText = document.getElementById('green-choice-text');
+const greenCount = document.getElementById('green-count');
+const picker = document.getElementById('opponent-picker');
+const opponentFilter = document.getElementById('opponent-filter');
+const opponentList = document.getElementById('opponent-list');
+const opponentResultCount = document.getElementById('opponent-result-count');
 const seedInp = document.getElementById('seedInp');
 const speedSel = document.getElementById('speedSel');
 const hudRed = document.getElementById('hudRed');
@@ -252,10 +308,50 @@ for (const [side, select] of [['red', redSel], ['green', greenSel]]) {
 }
 if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
 
+function syncGreenChoice() {
+  greenChoiceText.textContent = greenSel.selectedOptions[0]?.textContent ?? '';
+  const count = greenSel.options.length;
+  greenCount.textContent = localText(`可选 ${count} 项`, `${count} options available`);
+}
+
+function renderOpponentChoices() {
+  const query = opponentFilter.value.trim().toLocaleLowerCase();
+  const options = [...greenSel.options].filter(option => {
+    const bot = botById[option.value];
+    return `${option.textContent} ${bot?.id ?? ''} ${bot?.alias ?? ''}`.toLocaleLowerCase().includes(query);
+  });
+  opponentResultCount.textContent = options.length
+    ? localText(`找到 ${options.length} 项`, `${options.length} results`)
+    : localText('没有匹配的对手。', 'No opponents match.');
+  opponentList.replaceChildren(...options.map(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = option.textContent;
+    if (option.selected) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => {
+      const changed = greenSel.value !== option.value;
+      greenSel.value = option.value;
+      picker.close();
+      if (changed) startMatch(true);
+    });
+    return button;
+  }));
+}
+
+chooseGreen.addEventListener('click', () => {
+  clearInput();
+  opponentFilter.value = '';
+  renderOpponentChoices();
+  picker.showModal();
+  opponentFilter.focus();
+});
+document.getElementById('close-picker').addEventListener('click', () => picker.close());
+opponentFilter.addEventListener('input', renderOpponentChoices);
+
 let game = null, bRed = null, bGreen = null, helpers = BOT_HELPERS, isOod = false;
 let matchRequest = 0;
-let paused = false, rafId = 0, scoreR = 0, scoreG = 0, draws = 0, roundScored = false;
-let msR = 0, msG = 0, ticks = 0, acc = 0, lastTs = 0;
+let paused = false, rafId = 0, scoreR = 0, scoreG = 0, roundScored = false;
+let acc = 0, lastTs = 0;
 
 async function startMatch(resetScore = false) {
   const request = ++matchRequest;
@@ -264,9 +360,10 @@ async function startMatch(resetScore = false) {
   const red = redSel.value;
   const green = greenSel.value;
   const seed = Number(seedInp.value) || 100001;
+  syncGreenChoice();
   const human = red === '__human__' || green === '__human__';
 
-  if (resetScore) { scoreR = 0; scoreG = 0; draws = 0; }
+  if (resetScore) { scoreR = 0; scoreG = 0; }
   game = null;
   activeMatch = null;
   clearInput();
@@ -300,7 +397,7 @@ async function startMatch(resetScore = false) {
   touchControls.hidden = !human;
   canvas.width = game.maze.cols * game.maze.cellSize;
   canvas.height = game.maze.rows * game.maze.cellSize;
-  msR = 0; msG = 0; ticks = 0; acc = 0; roundScored = false; paused = false;
+  acc = 0; roundScored = false; paused = false;
   document.getElementById('btnPause').textContent = localText('暂停', 'Pause');
   if (human) canvas.focus({ preventScroll: true });
   draw();
@@ -310,19 +407,13 @@ function stepOne() {
   if (!game || game.roundOver) return;
   const sR = isOod ? game.getBotState('red', { blind: true }) : game.getBotState('red');
   const sG = isOod ? game.getBotState('green', { blind: true }) : game.getBotState('green');
-  let t0 = performance.now();
   const cR = bRed.decide(sR, helpers);
-  if (game.tick > 0) msR += performance.now() - t0;
-  t0 = performance.now();
   const cG = bGreen.decide(sG, helpers);
-  if (game.tick > 0) msG += performance.now() - t0;
-  ticks++;
   game.step({ red: cR, green: cG });
   if (game.roundOver && !roundScored) {
     roundScored = true;
     if (game.winner === 'red') scoreR++;
     else if (game.winner === 'green') scoreG++;
-    else draws++;
   }
 }
 
@@ -394,22 +485,24 @@ function draw() {
     ctx.restore();
   }
 
-  const avgR = ticks > 1 ? (msR / (ticks - 1)).toFixed(2) : '0.00';
-  const avgG = ticks > 1 ? (msG / (ticks - 1)).toFixed(2) : '0.00';
-  hudRed.textContent = `${localText('红方', 'RED')} (${scoreR}): ${avgR} ${localText('毫秒/帧', 'ms/t')}`;
-  hudGreen.textContent = `${localText('绿方', 'GREEN')} (${scoreG}): ${avgG} ${localText('毫秒/帧', 'ms/t')}`;
+  hudRed.textContent = `${localText('红方', 'Red')} · ${scoreR}`;
+  hudGreen.textContent = `${localText('绿方', 'Green')} · ${scoreG}`;
+  const seconds = Math.floor(game.tick / 60);
+  const elapsed = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const mode = activeMatch.world ?? { v1: 'V1', v2: 'V2', ood: 'UniTank' }[activeMatch.engine];
+
   const winner = game.winner || 'draw';
   const winnerLabel = { red: '红方获胜', green: '绿方获胜', draw: '平局' }[winner];
   hudInfo.textContent = game.roundOver
-    ? localText(`${winnerLabel} · 第 ${game.tick} 帧 · 平局 ${draws} 场`, `Winner: ${winner.toUpperCase()} | Tick ${game.tick} | Draws: ${draws}`)
-    : `${localText(`第 ${game.tick} 帧`, `Tick ${game.tick}`)} | ${activeMatch.engine.toUpperCase()}${activeMatch.world ? ' / ' + activeMatch.world : ''}`;
+    ? localText(`${winnerLabel} · ${elapsed}`, `Winner: ${winner.toUpperCase()} · ${elapsed}`)
+    : `${mode} · ${elapsed}`;
 }
 
 function loop(ts) {
   if (!lastTs) lastTs = ts;
   const dt = Math.min(50, ts - lastTs);
   lastTs = ts;
-  if (!paused && game && !game.roundOver) {
+  if (!paused && !picker.open && game && !game.roundOver) {
     const spd = Number(speedSel.value) || 1;
     acc += dt * spd;
     const stepMs = 1000 / 60;
