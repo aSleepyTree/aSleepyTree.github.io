@@ -1,3 +1,5 @@
+import { localText } from './locale.js';
+
 const colors = { champion: '#7cf8ee', squad: '#ff8268', muted: '#a8bccc', ink: '#07121c' };
 const board = { x: 36, y: 112, width: 888 };
 
@@ -63,9 +65,9 @@ export function drawReplay(canvas, replay, frameIndex) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   text(ctx, replay.champion, 36, 38, 36, colors.champion, 'left', 850);
   text(ctx, `1 v ${replay.opponents}`, 480, 43, 52, '#f4f8f9', 'center', 900);
-  text(ctx, 'ALL-STAR SQUAD', 924, 38, 30, colors.squad, 'right', 850);
-  text(ctx, 'V1 SEARCH CHAMPION', 36, 76, 18, colors.muted);
-  text(ctx, `${remaining} / ${replay.opponents} STILL IN PLAY`, 924, 76, 18, colors.muted, 'right');
+  text(ctx, localText('围攻车队', 'ALL-STAR SQUAD'), 924, 38, 30, colors.squad, 'right', 850);
+  text(ctx, localText('V1 搜索冠军', 'V1 SEARCH CHAMPION'), 36, 76, 18, colors.muted);
+  text(ctx, localText(`剩余 ${remaining} / ${replay.opponents} 辆`, `${remaining} / ${replay.opponents} STILL IN PLAY`), 924, 76, 18, colors.muted, 'right');
 
   ctx.save();
   ctx.translate(board.x, board.y);
@@ -106,10 +108,10 @@ export function drawReplay(canvas, replay, frameIndex) {
   ctx.restore();
 
   const status = end
-    ? (replay.won ? 'CHAMPION WINS' : 'SQUAD WINS')
-    : impactAge < 42 ? `SQUAD TANK ${impact[1]} DOWN` : 'CHAMPION VS. SQUAD';
+    ? (replay.won ? localText('冠军获胜', 'CHAMPION WINS') : localText('围攻方获胜', 'SQUAD WINS'))
+    : impactAge < 42 ? localText(`围攻方 ${impact[1]} 号被击毁`, `SQUAD TANK ${impact[1]} DOWN`) : localText('冠军对阵围攻车队', 'CHAMPION VS. SQUAD');
   const resultColor = end && replay.won ? colors.champion : end || impactAge < 42 ? colors.squad : colors.muted;
   text(ctx, status, 36, 708, 21, resultColor, 'left', 800);
-  text(ctx, `${seconds.toFixed(1)} s`, 480, 708, 21, colors.muted, 'center');
-  text(ctx, `${replay.opponents - remaining} / ${replay.opponents} ELIMINATED`, 924, 708, 21, '#f4f8f9', 'right', 800);
+  text(ctx, `${seconds.toFixed(1)}${localText(' 秒', ' s')}`, 480, 708, 21, colors.muted, 'center');
+  text(ctx, localText(`击毁 ${replay.opponents - remaining} / ${replay.opponents} 辆`, `${replay.opponents - remaining} / ${replay.opponents} ELIMINATED`), 924, 708, 21, '#f4f8f9', 'right', 800);
 }

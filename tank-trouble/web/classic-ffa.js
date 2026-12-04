@@ -1,5 +1,11 @@
+import { localText } from './locale.js';
+
 const colors = ['#d93829', '#18813d', '#2563eb', '#9333ea'];
 const outlines = ['#a62216', '#13582a', '#1d4ed8', '#6b21a8'];
+
+function rosterName(name) {
+  return localText(name.replace('Search Champion', '搜索冠军').replace('Advanced', '高手'), name);
+}
 
 export function drawClassicFfa(canvas, replay, index) {
   const ctx = canvas.getContext('2d');
@@ -12,13 +18,13 @@ export function drawClassicFfa(canvas, replay, index) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#0f172a';
   ctx.font = '800 34px system-ui';
-  ctx.fillText('CLASSIC FREE-FOR-ALL', 32, 52);
+  ctx.fillText(localText('经典四车混战', 'CLASSIC FREE-FOR-ALL'), 32, 52);
   ctx.font = '650 16px system-ui';
   ctx.fillStyle = '#475569';
-  ctx.fillText('V1 CLASSIC  /  FOUR TANKS', 33, 78);
+  ctx.fillText(localText('V1 经典  /  白底迷宫', 'V1 CLASSIC  /  FOUR TANKS'), 33, 78);
   ctx.textAlign = 'right';
   ctx.font = '750 22px system-ui';
-  ctx.fillText(remaining === 1 ? `${roster[replay.winner]} wins` : `${remaining} tanks left`, 928, 51);
+  ctx.fillText(remaining === 1 ? localText(`${rosterName(roster[replay.winner])} 获胜`, `${roster[replay.winner]} wins`) : localText(`剩余 ${remaining} 辆`, `${remaining} tanks left`), 928, 51);
   ctx.textAlign = 'left';
 
   ctx.save();
@@ -89,10 +95,10 @@ export function drawClassicFfa(canvas, replay, index) {
     const x = 32 + slot * 185;
     ctx.fillStyle = tanks[slot][3] ? colors[slot] : '#64748b';
     ctx.fillRect(x, 693, 10, 10);
-    ctx.fillText(name, x + 17, 705);
+    ctx.fillText(rosterName(name), x + 17, 705);
   }
   ctx.fillStyle = '#475569';
   ctx.textAlign = 'right';
-  ctx.fillText(`${(index / fps).toFixed(1)} s`, 928, 705);
+  ctx.fillText(`${(index / fps).toFixed(1)}${localText(' 秒', ' s')}`, 928, 705);
   ctx.textAlign = 'left';
 }

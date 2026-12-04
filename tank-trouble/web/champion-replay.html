@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GT-V31C | Tank Trouble AI Arena</title>
+<title data-zh="对战回放 · AI 坦克竞技场">Arena Replays | Tank Trouble</title>
 <style>
   * { box-sizing: border-box; }
   :root { color-scheme: dark; }
@@ -24,25 +24,25 @@
 </head>
 <body>
 <main>
-  <a href="../">← Arena home</a>
-  <h1 id="match-title">Arena replays</h1>
-  <p id="details">Loading recorded matches…</p>
+  <a href="../" data-zh="← 竞技场首页">← Arena home</a> · <a href="?lang=en" data-language-switch>English</a>
+  <h1 id="match-title" data-zh="对战回放">Arena replays</h1>
+  <p id="details" data-zh="正在加载回放…">Loading recorded matches…</p>
   <canvas id="battle" width="960" height="738" role="img"
-    aria-label="Tank Trouble match replay"></canvas>
+    aria-label="Tank Trouble match replay" data-zh-aria-label="坦克对战回放"></canvas>
   <div class="controls" id="controls" hidden>
-    <select id="match" aria-label="Recorded match">
-      <option value="ffa">Classic white maze · Four-tank free-for-all</option>
-      <option value="1v4">1 vs 4 · Four pillars</option>
-      <option value="1v8">1 vs 8 · Open arena</option>
+    <select id="match" aria-label="Recorded match" data-zh-aria-label="选择对局">
+      <option value="ffa" data-zh="经典白底 · 四车混战">Classic white maze · Four-tank free-for-all</option>
+      <option value="1v4" data-zh="一打四 · 四柱场">1 vs 4 · Four pillars</option>
+      <option value="1v8" data-zh="一打八 · 开阔场">1 vs 8 · Open arena</option>
     </select>
-    <button type="button" id="play">Play</button>
-    <select id="speed" aria-label="Playback speed">
+    <button type="button" id="play" data-zh="播放">Play</button>
+    <select id="speed" aria-label="Playback speed" data-zh-aria-label="播放速度">
       <option value="0.25">0.25×</option>
       <option value="0.5">0.5×</option>
       <option value="1" selected>1×</option>
       <option value="2">2×</option>
     </select>
-    <input type="range" id="timeline" min="0" value="0" aria-label="Replay position">
+    <input type="range" id="timeline" min="0" value="0" aria-label="Replay position" data-zh-aria-label="回放进度">
     <output id="clock" for="timeline"></output>
   </div>
   <p id="legend"></p>
@@ -50,6 +50,9 @@
 <script type="module">
 import { drawReplay } from './champion-replay.js';
 import { drawClassicFfa } from './classic-ffa.js';
+import { localizePage, localText } from './locale.js';
+
+localizePage();
 
 const canvas = document.querySelector('#battle');
 const details = document.querySelector('#details');
@@ -66,7 +69,7 @@ async function init() {
   const [classic, championship] = await Promise.all([
     fetch('./classic-ffa.json'), fetch('./champion-replays.json'),
   ]);
-  if (!classic.ok || !championship.ok) throw new Error('Could not load the recorded matches.');
+  if (!classic.ok || !championship.ok) throw new Error(localText('无法加载对局回放。', 'Could not load the recorded matches.'));
   const replays = { ffa: await classic.json(), ...await championship.json() };
   const requested = new URLSearchParams(location.search).get('match');
   if (Object.hasOwn(replays, requested)) match.value = requested;
@@ -84,7 +87,7 @@ async function init() {
     if (drawnIndex === index) return;
     drawnIndex = index;
     timeline.value = index;
-    const elapsed = `${(index / replay.fps).toFixed(1)} s`;
+    const elapsed = `${(index / replay.fps).toFixed(1)}${localText(' 秒', ' s')}`;
     if (clock.value !== elapsed) {
       clock.value = elapsed;
       timeline.setAttribute('aria-valuetext', elapsed);
@@ -96,7 +99,7 @@ async function init() {
     playing = false;
     lastTime = null;
     cancelAnimationFrame(animation);
-    play.textContent = position >= replay.frames.length - 1 ? 'Replay' : 'Play';
+    play.textContent = position >= replay.frames.length - 1 ? localText('重播', 'Replay') : localText('播放', 'Play');
   }
 
   function advance(now) {
@@ -118,13 +121,13 @@ async function init() {
     drawnIndex = -1;
     pause();
     timeline.max = replay.frames.length - 1;
-    title.textContent = classicFfa ? 'Classic four-tank free-for-all' : 'GT-V31C vs. the squad';
+    title.textContent = classicFfa ? localText('经典四车混战', 'Classic four-tank free-for-all') : localText('GT-V31C 对阵围攻车队', 'GT-V31C vs. the squad');
     details.textContent = classicFfa
-      ? 'Four tanks fight it out in the classic white maze.'
-      : `One champion faces ${replay.opponents} opponents.`;
+      ? localText('四辆坦克在经典白底迷宫里各自为战。', 'Four tanks fight it out in the classic white maze.')
+      : localText(`冠军迎战 ${replay.opponents} 辆坦克。`, `One champion faces ${replay.opponents} opponents.`);
     legend.textContent = classicFfa
-      ? 'The colors below the maze identify the four bots. Expanding rings mark eliminations.'
-      : 'The ring marks GT-V31C. Numbered tanks are the squad. Expanding rings mark eliminations.';
+      ? localText('迷宫下方的颜色对应四辆坦克。扩散圆环表示击毁。', 'The colors below the maze identify the four bots. Expanding rings mark eliminations.')
+      : localText('带圆环的是 GT-V31C，带编号的是围攻方。扩散圆环表示击毁。', 'The ring marks GT-V31C. Numbered tanks are the squad. Expanding rings mark eliminations.');
     paint();
   }
 
@@ -135,7 +138,7 @@ async function init() {
     }
     if (position >= replay.frames.length - 1) position = 0;
     playing = true;
-    play.textContent = 'Pause';
+    play.textContent = localText('暂停', 'Pause');
     animation = requestAnimationFrame(advance);
   });
   match.addEventListener('change', loadMatch);
