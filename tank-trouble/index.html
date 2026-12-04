@@ -143,7 +143,7 @@
 </main>
 <script type="module">
 import { drawReplay } from './web/champion-replay.js';
-import { drawClassicFfa } from './web/classic-ffa.js';
+import { drawClassicFfa } from './web/classic-ffa.js?v=2';
 import { localizePage, localText, localUrl } from './web/locale.js?v=2';
 
 localizePage();
@@ -156,7 +156,7 @@ const choices = [...document.querySelectorAll('[data-match]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 async function init() {
-  const classic = await fetch('./web/classic-ffa.json');
+  const classic = await fetch('./web/classic-ffa.json?v=2');
   if (!classic.ok) throw new Error('Classic replay unavailable.');
   const replays = { ffa: await classic.json() };
   const championship = fetch('./web/champion-replays.json').then(response => {
@@ -171,6 +171,7 @@ async function init() {
   let clock;
   let position;
   let drawnIndex;
+  let requestedMatch;
 
   function frame(now) {
     if (clock === null) clock = now;
@@ -223,7 +224,9 @@ async function init() {
   for (const choice of choices) {
     choice.addEventListener('click', async () => {
       const id = choice.dataset.match;
+      requestedMatch = id;
       if (!replays[id]) await championship;
+      if (requestedMatch !== id) return;
       if (replays[id]) selectMatch(id);
       else note.textContent = localText('冠军回放暂时无法加载。', 'Championship replay unavailable.');
     });

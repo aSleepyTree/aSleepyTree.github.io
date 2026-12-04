@@ -23,6 +23,15 @@
   .b-info { background: #eef2ff; color: #3730a3; }
   .canvas-wrap { display: flex; justify-content: center; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
   canvas { max-width: 100%; height: auto; display: block; }
+  #arena:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+  .touch-controls { display: none; }
+  @media (any-pointer: coarse) {
+    .touch-controls:not([hidden]) { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+    .touch-controls button { flex: 1 1 48px; max-width: 100px; min-height: 44px; touch-action: none; user-select: none; }
+    .touch-controls button[data-pressed="true"] { background: #2563eb; }
+    .touch-controls button[data-drive="Space"] { background: #b42318; }
+    .touch-controls button[data-drive="Space"][data-pressed="true"] { background: #7a271a; }
+  }
   .hint { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
 </style>
 </head>
@@ -72,9 +81,16 @@
       <span class="badge b-green" id="hudGreen" data-en="GREEN: 0 | 0.00 ms/t">绿方：0</span>
     </div>
     <div class="canvas-wrap">
-      <canvas id="arena" width="648" height="432"></canvas>
+      <canvas id="arena" width="648" height="432" tabindex="0" aria-label="对战画布" data-en-aria-label="Live arena"></canvas>
     </div>
-    <div class="hint" data-en="Pick Human on either side to drive with WASD or the arrow keys and fire with Space.">把红方或绿方设为玩家，即可用 WASD 或方向键移动，空格开火。</div>
+    <div id="touch-controls" class="touch-controls" role="group" aria-label="坦克触控" data-en-aria-label="Tank touch controls" hidden>
+      <button type="button" data-drive="ArrowLeft" aria-label="左转" data-en-aria-label="Turn left">←</button>
+      <button type="button" data-drive="ArrowUp" aria-label="前进" data-en-aria-label="Drive forward">↑</button>
+      <button type="button" data-drive="ArrowDown" aria-label="后退" data-en-aria-label="Reverse">↓</button>
+      <button type="button" data-drive="ArrowRight" aria-label="右转" data-en-aria-label="Turn right">→</button>
+      <button type="button" data-drive="Space" data-en="Fire">开火</button>
+    </div>
+    <div class="hint" data-en="Choose Human on either side. Use WASD and Space on a keyboard, or the on-screen controls on a touchscreen.">把任一方设为玩家。电脑用 WASD 和空格，触屏用画面下方的按键。</div>
     <div class="hint"><a href="../" data-en="Arena home">竞技场首页</a> · <a id="replay-link" href="./champion-replay.html" data-en="Watch GT-V31C take on 4 or 8 bots">看 GT-V31C 围攻回放</a> · <a href="?lang=en" data-language-switch>English</a></div>
   </div>
 
@@ -95,7 +111,7 @@ const OOD_PRESET_NAMES = [
   'OOD_RECOIL_POWERUPS', 'OOD_LETHAL_WALL', 'OOD_BOUNCE_WALL', 'OOD_XLAND_ZONES',
 ];
 
-const manifest = await (await fetch('../bots_manifest.json')).json();
+const manifest = await (await fetch('../bots_manifest.json?v=2')).json();
 const mockWorlds = await (await fetch('../engines/ood/mock_ood_worlds.json')).json();
 const allWorlds = {};
 for (const w of OOD_PRESET_NAMES) allWorlds[w] = PRESETS[w];
@@ -103,18 +119,19 @@ for (const grp of ['MOCK_OOD_V1', 'MOCK_OOD_V2', 'MOCK_OOD_V3']) {
   for (const [k, v] of Object.entries(mockWorlds[grp] || {})) allWorlds[k] = v;
 }
 
-function opponentName(bot) {
-  const chinese = bot.name.replace('Classic', '经典').replace('Inertia', '惯性')
-    .replace('Advanced', '高手').replace('Intermediate', '进阶').replace('Starter', '入门');
-  return localText(chinese, bot.name);
+function botLabel(bot, rating) {
+  const name = localText(bot.name_zh ?? bot.name ?? bot.id, bot.name ?? bot.id);
+  const author = localText(bot.author_zh ?? bot.author, bot.author);
+  const credit = !author || name.includes(author) ? name : `${name} · ${author}`;
+  return `${credit}${rating == null ? '' : ` (${rating} Elo)`}`;
 }
 
 const allBots = [
-  ...manifest.champions.map((b) => ({ ...b, label: `${localText("冠军", "Champion")} · ${b.id} (${b.elo})` })),
-  ...(manifest.baselines || []).map((b) => ({ ...b, label: `${localText("基准对手", "Baseline")} · ${b.id} (${b.v1_elo})` })),
-  ...manifest.llm_v1.map((b) => ({ ...b, engine: 'v1', label: `${opponentName(b)} (${b.v1_elo} Elo)` })),
-  ...manifest.llm_v2.map((b) => ({ ...b, engine: 'v2', label: `${opponentName(b)}${b.v2_elo ? ` (${b.v2_elo} Elo)` : ''}` })),
-  ...manifest.ood_anchors.map((b) => ({ ...b, engine: 'ood', label: `${localText("盲测对手", "Blind-physics opponent")} · ${b.id} (${b.ood_v1_elo})` })),
+  ...manifest.champions.map(b => ({ ...b, label: botLabel(b, b.elo) })),
+  ...(manifest.baselines || []).map(b => ({ ...b, label: botLabel(b, b.v1_elo) })),
+  ...manifest.llm_v1.map(b => ({ ...b, engine: 'v1', label: botLabel(b, b.v1_elo) })),
+  ...manifest.llm_v2.map(b => ({ ...b, engine: 'v2', label: botLabel(b, b.v2_elo) })),
+  ...manifest.ood_anchors.map(b => ({ ...b, engine: 'ood', label: botLabel(b, b.ood_v1_elo) })),
   { id: 'example_my_bot', engine: 'all', file: 'bots/example_my_bot.js', label: localText('示例策略', 'Example bot') },
   { id: '__human__', engine: 'all', file: null, label: localText('玩家（WASD / 方向键 + 空格）', 'Human (WASD / Arrows + Space)') },
 ];
@@ -123,20 +140,56 @@ const botByAlias = Object.fromEntries(allBots.filter(b => b.alias).map(b => [b.a
 const modCache = new Map();
 
 const keys = new Set();
-window.addEventListener('keydown', (e) => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  keys.add(e.code);
+const pointers = new Map();
+const driveKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+const touchControls = document.getElementById('touch-controls');
+let activeMatch = null;
+
+function clearInput() {
+  keys.clear();
+  pointers.clear();
+  for (const button of touchControls.querySelectorAll('[data-pressed]')) delete button.dataset.pressed;
+}
+
+window.addEventListener('keydown', (event) => {
+  if (!activeMatch?.human || !driveKeys.has(event.code)) return;
+  if (event.target.closest?.('button, input, select, textarea, a, [contenteditable]')) return;
+  event.preventDefault();
+  keys.add(event.code);
 });
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
+
+for (const button of touchControls.querySelectorAll('[data-drive]')) {
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, button);
+    button.dataset.pressed = 'true';
+  });
+  function release(event) {
+    pointers.delete(event.pointerId);
+    if (![...pointers.values()].includes(button)) delete button.dataset.pressed;
+  }
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+}
+
+function driving(...codes) {
+  return codes.some(code => keys.has(code) || [...pointers.values()].some(button => button.dataset.drive === code));
+}
 
 function createHumanBot() {
   return {
     decide() {
-      const forward = keys.has('KeyW') || keys.has('ArrowUp');
-      const backward = keys.has('KeyS') || keys.has('ArrowDown');
-      const left = keys.has('KeyA') || keys.has('ArrowLeft');
-      const right = keys.has('KeyD') || keys.has('ArrowRight');
-      const shoot = keys.has('Space') || keys.has('KeyJ');
+      const forward = driving('KeyW', 'ArrowUp');
+      const backward = driving('KeyS', 'ArrowDown');
+      const left = driving('KeyA', 'ArrowLeft');
+      const right = driving('KeyD', 'ArrowRight');
+      const shoot = driving('Space', 'KeyJ');
       return { forward, backward, turn: (right ? 1 : 0) - (left ? 1 : 0), shoot };
     },
   };
@@ -178,7 +231,13 @@ function setDefaultsForEngine(eng) {
   else if (eng === 'v2') { redSel.value = 'v2_fast'; greenSel.value = 'llm_v2_t1_a'; }
   else { redSel.value = 'ood_fast'; greenSel.value = 'ut_v43_u3'; }
 }
-engineSel.addEventListener('change', () => { setDefaultsForEngine(engineSel.value); startMatch(); });
+engineSel.addEventListener('change', () => {
+  const players = [redSel, greenSel].filter(select => select.value === '__human__');
+  setDefaultsForEngine(engineSel.value);
+  for (const select of players) select.value = '__human__';
+  startMatch(true);
+});
+worldSel.addEventListener('change', () => startMatch(true));
 const q = new URLSearchParams(location.search);
 if (q.get('engine') && ['v1', 'v2', 'ood'].includes(q.get('engine'))) engineSel.value = q.get('engine');
 setDefaultsForEngine(engineSel.value);
@@ -191,32 +250,56 @@ for (const [side, select] of [['red', redSel], ['green', greenSel]]) {
 if (q.get('seed')) seedInp.value = Number(q.get('seed')) || 100001;
 
 let game = null, bRed = null, bGreen = null, helpers = BOT_HELPERS, isOod = false;
+let matchRequest = 0;
 let paused = false, rafId = 0, scoreR = 0, scoreG = 0, draws = 0, roundScored = false;
 let msR = 0, msG = 0, ticks = 0, acc = 0, lastTs = 0;
 
 async function startMatch(resetScore = false) {
-  if (resetScore) { scoreR = 0; scoreG = 0; draws = 0; }
-  const eng = engineSel.value;
+  const request = ++matchRequest;
+  const engine = engineSel.value;
+  const world = engine === 'ood' ? worldSel.value : null;
+  const red = redSel.value;
+  const green = greenSel.value;
   const seed = Number(seedInp.value) || 100001;
+  const human = red === '__human__' || green === '__human__';
+
+  if (resetScore) { scoreR = 0; scoreG = 0; draws = 0; }
+  game = null;
+  activeMatch = null;
+  clearInput();
+  touchControls.hidden = true;
   hudInfo.textContent = localText('正在加载对手…', 'Loading bots…');
-  const [mR, mG] = await Promise.all([loadBot(redSel.value), loadBot(greenSel.value)]);
-  bRed = mR.create(); bGreen = mG.create();
-  isOod = eng === 'ood';
-  if (eng === 'v1') {
-    game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: false });
-    helpers = BOT_HELPERS;
-  } else if (eng === 'v2') {
-    game = new TankTroubleV2Game({ seed, maxRoundTime: 40, recordEvents: false });
-    helpers = BOT_HELPERS_V2;
-  } else {
-    const ov = allWorlds[worldSel.value] || PRESETS.OOD_ICE_FAST;
-    game = new UniTankGame({ spec: ov, seed, hideConfig: true, maxRoundTime: 30, recordEvents: false });
-    helpers = UNITANK_HELPERS;
+  try {
+    const [mR, mG] = await Promise.all([loadBot(red), loadBot(green)]);
+    if (request !== matchRequest) return;
+    bRed = mR.create();
+    bGreen = mG.create();
+    isOod = engine === 'ood';
+    if (engine === 'v1') {
+      game = new TankTroubleGame({ seed, enablePowerups: false, maxRoundTime: 40, recordEvents: false });
+      helpers = BOT_HELPERS;
+    } else if (engine === 'v2') {
+      game = new TankTroubleV2Game({ seed, maxRoundTime: 40, recordEvents: false });
+      helpers = BOT_HELPERS_V2;
+    } else {
+      const spec = allWorlds[world] || PRESETS.OOD_ICE_FAST;
+      game = new UniTankGame({ spec, seed, hideConfig: true, maxRoundTime: 30, recordEvents: false });
+      helpers = UNITANK_HELPERS;
+    }
+  } catch (error) {
+    if (request !== matchRequest) return;
+    hudInfo.textContent = localText('无法开始对战，请重试。', 'Could not start the match. Try again.');
+    console.error(error);
+    return;
   }
+
+  activeMatch = { engine, world, human };
+  touchControls.hidden = !human;
   canvas.width = game.maze.cols * game.maze.cellSize;
   canvas.height = game.maze.rows * game.maze.cellSize;
-  msR = 0; msG = 0; ticks = 0; roundScored = false; paused = false;
+  msR = 0; msG = 0; ticks = 0; acc = 0; roundScored = false; paused = false;
   document.getElementById('btnPause').textContent = localText('暂停', 'Pause');
+  if (human) canvas.focus({ preventScroll: true });
   draw();
 }
 
@@ -253,11 +336,12 @@ function draw() {
   for (let x = cs; x < canvas.width; x += cs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
   for (let y = cs; y < canvas.height; y += cs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
 
-  // OOD zones if any
-  for (const z of (game.zones || game.maze.zones || [])) {
-    ctx.fillStyle = z.effect === 'hazard' ? 'rgba(239,68,68,0.14)' : 'rgba(59,130,246,0.12)';
-    if (z.r) { ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); }
-    else if (z.w && z.h) ctx.fillRect(z.x, z.y, z.w, z.h);
+  // Use the anonymous colors supplied by UniTank's blind observation.
+  for (const z of (game.zones || [])) {
+    ctx.fillStyle = ['#fde68a', '#a7f3d0', '#bfdbfe', '#ddd6fe'][z.colorId] ?? '#dbeafe';
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // Powerups if any
@@ -315,7 +399,7 @@ function draw() {
   const winnerLabel = { red: '红方获胜', green: '绿方获胜', draw: '平局' }[winner];
   hudInfo.textContent = game.roundOver
     ? localText(`${winnerLabel} · 第 ${game.tick} 帧 · 平局 ${draws} 场`, `Winner: ${winner.toUpperCase()} | Tick ${game.tick} | Draws: ${draws}`)
-    : `${localText(`第 ${game.tick} 帧`, `Tick ${game.tick}`)} | ${engineSel.value.toUpperCase()}${isOod ? ' / ' + worldSel.value : ''}`;
+    : `${localText(`第 ${game.tick} 帧`, `Tick ${game.tick}`)} | ${activeMatch.engine.toUpperCase()}${activeMatch.world ? ' / ' + activeMatch.world : ''}`;
 }
 
 function loop(ts) {
