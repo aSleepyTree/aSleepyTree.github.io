@@ -202,7 +202,7 @@ const OOD_PRESET_NAMES = [
   'OOD_RECOIL_POWERUPS', 'OOD_LETHAL_WALL', 'OOD_BOUNCE_WALL', 'OOD_XLAND_ZONES',
 ];
 
-const manifest = await (await fetch('../bots_manifest.json?v=9')).json();
+const manifest = await (await fetch('../bots_manifest.json?v=10')).json();
 const mockWorlds = await (await fetch('../engines/ood/mock_ood_worlds.json')).json();
 const allWorlds = {};
 for (const w of OOD_PRESET_NAMES) allWorlds[w] = PRESETS[w];
@@ -222,7 +222,7 @@ const allBots = [
   ...(manifest.baselines || []).map(b => ({ ...b, label: botLabel(b, b.v1_elo) })),
   ...manifest.llm_v1.map(b => ({ ...b, engine: 'v1', label: botLabel(b, b.v1_elo) })),
   ...manifest.llm_v2.map(b => ({ ...b, engine: 'v2', label: botLabel(b, b.v2_elo) })),
-  ...manifest.ood_anchors.map(b => ({ ...b, engine: 'ood', label: botLabel(b, b.ood_v1_elo) })),
+  ...[...manifest.ood_anchors, ...(manifest.ood_research || [])].map(b => ({ ...b, engine: 'ood', label: botLabel(b, b.ood_v1_elo) })),
   { id: 'example_my_bot', engine: 'all', file: 'bots/example_my_bot.js', label: localText('示例策略', 'Example bot') },
   { id: '__human__', engine: 'all', file: null, label: localText('玩家', 'Human player') },
 ];
